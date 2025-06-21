@@ -1,0 +1,175 @@
+# ui/panels.py
+
+
+from pyqtgraph.Qt import QtWidgets, QtCore, QtGui  # <--- 【关键修复】 在这里导入 QtGui
+from pyqtgraph.Qt.QtWidgets import (QWidget, QVBoxLayout, QGroupBox, QCheckBox, QHBoxLayout, 
+                                    QLabel, QPushButton, QSpinBox, QDoubleSpinBox, QColorDialog, 
+                                    QComboBox, QDateEdit, QTextEdit)
+import config  # 导入全局配置文件
+
+def create_display_panel(parent):
+    """创建"显示开关"面板"""
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    
+    parent.display_checkboxes = {}
+    
+    # 主图指标开关
+    main_group = QGroupBox("主图指标")
+    main_layout = QVBoxLayout(main_group)
+    for name in config.MAIN_INDICATOR_NAMES:
+        cb = QCheckBox(name)
+        cb.setChecked(name == 'SMA均线')
+        # 连接信号到主窗口的 redraw_all 方法
+        cb.toggled.connect(parent.redraw_all)
+        parent.display_checkboxes[name] = cb
+        main_layout.addWidget(cb)
+    layout.addWidget(main_group)
+    
+    # 副图指标开关
+    sub_group = QGroupBox("副图指标")
+    sub_layout = QVBoxLayout(sub_group)
+    for name in config.SUB_INDICATOR_NAMES:
+        cb = QCheckBox(name)
+        cb.setChecked(name == '成交量')
+        cb.toggled.connect(parent.redraw_all)
+        parent.display_checkboxes[name] = cb
+        sub_layout.addWidget(cb)
+    layout.addWidget(sub_group)
+    
+    layout.addStretch()
+    return page
+
+def create_param_panel(parent):
+    """创建"参数配置"面板"""
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    parent.param_widgets = {} # 用于存储所有参数控件
+
+    # --- 主图指标参数 ---
+    main_group = QGroupBox("主图指标参数")
+    main_layout = QVBoxLayout(main_group)
+
+    # SMA均线
+    sma_group = QGroupBox("SMA均线")
+    parent.sma_layout = QVBoxLayout(sma_group) # 主窗口需要访问它来增删控件
+    main_layout.addWidget(sma_group)
+    parent.update_sma_widgets() # 初始化SMA控件
+    
+    sma_btn_layout = QHBoxLayout()
+    add_btn = QPushButton("添加均线")
+    add_btn.clicked.connect(parent.add_sma)
+    remove_btn = QPushButton("移除均线")
+    remove_btn.clicked.connect(parent.remove_sma)
+    sma_btn_layout.addWidget(add_btn); sma_btn_layout.addWidget(remove_btn)
+    parent.sma_layout.addLayout(sma_btn_layout)
+
+    # 布林带
+    boll_layout = QHBoxLayout(); boll_layout.addWidget(QLabel("Boll周期:"))
+    s = QSpinBox(); s.setRange(2, 200); s.setValue(parent.params['boll_period'])
+    parent.param_widgets['boll_period'] = s
+    boll_layout.addWidget(s); main_layout.addLayout(boll_layout)
+
+    # 唐奇安通道
+    don_layout = QHBoxLayout(); don_layout.addWidget(QLabel("Donchian周期:"))
+    s = QSpinBox(); s.setRange(2, 200); s.setValue(parent.params['donchian_period'])
+    parent.param_widgets['donchian_period'] = s
+    don_layout.addWidget(s); main_layout.addLayout(don_layout)
+
+    layout.addWidget(main_group)
+
+    # --- 副图指标参数 ---
+    sub_group = QGroupBox("副图指标参数")
+    sub_layout = QVBoxLayout(sub_group)
+    
+    # MACD
+    macd_l = QHBoxLayout(); macd_l.addWidget(QLabel("MACD (f,s,sig):"))
+    p = parent.params['macd_params']
+    s_f = QSpinBox(); s_f.setRange(1,200); s_f.setValue(p['fast']); macd_l.addWidget(s_f)
+    s_s = QSpinBox(); s_s.setRange(1,200); s_s.setValue(p['slow']); macd_l.addWidget(s_s)
+    s_g = QSpinBox(); s_g.setRange(1,200); s_g.setValue(p['signal']); macd_l.addWidget(s_g)
+    parent.param_widgets['macd_params'] = [s_f, s_s, s_g]
+    sub_layout.addLayout(macd_l)
+
+    # RSI
+    rsi_l = QHBoxLayout(); rsi_l.addWidget(QLabel("RSI周期:"))
+    s = QSpinBox(); s.setRange(2,200); s.setValue(parent.params['rsi_params']['n'])
+    parent.param_widgets['rsi_params'] = s
+    rsi_l.addWidget(s); sub_layout.addLayout(rsi_l)
+    
+    layout.addWidget(sub_group)
+
+    # 应用按钮
+    apply_btn = QPushButton("应用参数更改")
+    apply_btn.clicked.connect(parent.apply_param_changes)
+    layout.addWidget(apply_btn)
+    
+    layout.addStretch()
+    return page
+
+def create_grid_panel(parent):
+    """创建"价格网格"面板"""
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    
+    # 网格参数
+    l1 = QHBoxLayout(); l1.addWidget(QLabel("基准价格:")); parent.grid_base_price = QDoubleSpinBox(); parent.grid_base_price.setRange(0, 1e6); parent.grid_base_price.setDecimals(3); parent.grid_base_price.setValue(parent.raw_df['Close'].iloc[-1]); l1.addWidget(parent.grid_base_price); layout.addLayout(l1)
+    l2 = QHBoxLayout(); l2.addWidget(QLabel("基准涨跌幅(%):")); parent.grid_percent = QDoubleSpinBox(); parent.grid_percent.setRange(0.01, 100); parent.grid_percent.setValue(3.0); l2.addWidget(parent.grid_percent); layout.addLayout(l2)
+    l3 = QHBoxLayout(); l3.addWidget(QLabel("网格层数:")); parent.grid_power = QSpinBox(); parent.grid_power.setRange(1, 20); parent.grid_power.setValue(10); l3.addWidget(parent.grid_power); layout.addLayout(l3)
+    
+    # 颜色选择
+    parent.grid_color_btn = QPushButton("网格颜色"); parent.grid_color_btn.clicked.connect(parent.pick_grid_color); layout.addWidget(parent.grid_color_btn)
+    parent.update_color_button_style()
+    
+    # 操作按钮
+    btn_layout = QHBoxLayout()
+    gen_btn = QPushButton("生成/更新网格"); gen_btn.clicked.connect(parent.draw_price_grid); btn_layout.addWidget(gen_btn)
+    clear_btn = QPushButton("清除网格"); clear_btn.clicked.connect(parent.clear_price_grid); btn_layout.addWidget(clear_btn)
+    layout.addLayout(btn_layout)
+    
+    # 预览
+    parent.grid_display = QLabel(); parent.grid_display.setWordWrap(True); layout.addWidget(QLabel("价格水平预览:")); layout.addWidget(parent.grid_display)
+    
+    layout.addStretch()
+    return page
+
+def create_backtest_panel(parent):
+    """创建"策略回测"面板"""
+    page = QWidget()
+    layout = QVBoxLayout(page)
+    
+    # 策略选择
+    group_strategy = QGroupBox("策略选择")
+    layout_strategy = QVBoxLayout(group_strategy)
+    parent.bt_strategy_combo = QComboBox(); parent.bt_strategy_combo.addItems(["双均线策略", "单均线策略"]); parent.bt_strategy_combo.currentIndexChanged.connect(parent.update_bt_strategy_params_ui)
+    layout_strategy.addWidget(parent.bt_strategy_combo)
+    
+    parent.bt_strategy_params_container = QWidget()
+    parent.bt_strategy_params_layout = QVBoxLayout(parent.bt_strategy_params_container)
+    layout_strategy.addWidget(parent.bt_strategy_params_container)
+    layout.addWidget(group_strategy)
+
+    # 回测设置
+    group_settings = QGroupBox("回测设置")
+    layout_settings = QVBoxLayout(group_settings)
+    
+    l_cash = QHBoxLayout(); l_cash.addWidget(QLabel("初始资金:")); parent.bt_cash_input = QDoubleSpinBox(); parent.bt_cash_input.setRange(1000, 1e9); parent.bt_cash_input.setValue(config.DEFAULT_BACKTEST_PARAMS['initial_cash']); parent.bt_cash_input.setGroupSeparatorShown(True); l_cash.addWidget(parent.bt_cash_input); layout_settings.addLayout(l_cash)
+    l_comm = QHBoxLayout(); l_comm.addWidget(QLabel("手续费率:")); parent.bt_comm_input = QDoubleSpinBox(); parent.bt_comm_input.setRange(0, 0.1); parent.bt_comm_input.setDecimals(4); parent.bt_comm_input.setValue(config.DEFAULT_BACKTEST_PARAMS['commission_rate']); l_comm.addWidget(parent.bt_comm_input); layout_settings.addLayout(l_comm)
+
+    l_date = QHBoxLayout(); parent.bt_start_date = QDateEdit(calendarPopup=True); parent.bt_end_date = QDateEdit(calendarPopup=True)
+    min_date = parent.raw_df['Date'].min().date(); max_date = parent.raw_df['Date'].max().date()
+    parent.bt_start_date.setDateRange(min_date, max_date); parent.bt_start_date.setDate(min_date)
+    parent.bt_end_date.setDateRange(min_date, max_date); parent.bt_end_date.setDate(max_date)
+    l_date.addWidget(QLabel("从:")); l_date.addWidget(parent.bt_start_date); l_date.addWidget(QLabel("至:")); l_date.addWidget(parent.bt_end_date); layout_settings.addLayout(l_date)
+    layout.addWidget(group_settings)
+
+    # 控制与执行
+    parent.bt_show_plot_check = QCheckBox("显示净值曲线图", checked=True); layout.addWidget(parent.bt_show_plot_check)
+    parent.bt_run_button = QPushButton("🚀 运行回测"); parent.bt_run_button.clicked.connect(parent.run_backtest); layout.addWidget(parent.bt_run_button)
+
+    # 结果显示
+    parent.bt_results_text = QTextEdit(); parent.bt_results_text.setReadOnly(True); parent.bt_results_text.setFont(QtGui.QFont("Courier New", 9))
+    layout.addWidget(QLabel("回测报告:")); layout.addWidget(parent.bt_results_text)
+    
+    parent.update_bt_strategy_params_ui()
+    return page
