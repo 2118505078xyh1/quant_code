@@ -33,23 +33,22 @@ class Cerebro:
         self.init_df['short_ma'] = self.init_df['close'].rolling(window=short_maperiod).mean() 
         self.init_df['long_ma'] = self.init_df['close'].rolling(window=long_maperiod).mean() 
         self.init_df['signal']=0
-        buy_condition  = (self.init_df['short_ma']>self.init_df['long_ma']).shift(1).fillna(0).astype(bool)
+        buy_condition  = ((self.init_df['short_ma']>self.init_df['long_ma']).shift(1)).fillna(0).astype(bool)
         sell_condition  = (self.init_df['short_ma']<self.init_df['long_ma']).shift(1).fillna(0).astype(bool)
         self.init_df.loc[buy_condition,'signal']=1
         self.init_df.loc[sell_condition,'signal']=-1
         self.init_df['pre_close']=self.init_df['close'].shift(1)
-        self.df=self.init_df[self.start_date:self.end_date]
+        self.df=self.init_df[self.start_date:self.end_date].copy()
         self.df.reset_index(inplace=True)
-        self.dates = self.df['date'].values
-        self.opens = self.df['open'].values
-        self.closes = self.df['close'].values
-        self.pre_closes = self.df['pre_close'].values
-        self.indicators=self.df['signal'].values
+        self.dates = self.df['date'].tolist()
+        self.opens = self.df['open'].to_numpy()
+        self.closes = self.df['close'].to_numpy()
+        self.pre_closes = self.df['pre_close'].to_numpy()
+        self.indicators=self.df['signal'].to_numpy()
         cond = (self.df['signal'] > 0).fillna(False).astype(bool)
         self.start_index = self.df.loc[cond].first_valid_index() or 0
     def _execute_buy(self,i,buy_size):
-        date=self.dates[i]
-        date=pd.to_datetime(date).to_pydatetime().date()
+        date=self.dates[i].date()
         close = self.closes[i]
         buy_price = self.opens[i]                
         buy_comm = buy_price * buy_size * self.init_comm 
@@ -67,8 +66,7 @@ class Cerebro:
             self.first_cash = round(self.cash,5) 
         self.history.append(f"{date}: buy {self.position}股@ { self.buy_price:.2f}价格, 手续费 {buy_comm:.2f}, 收盘后净值 {self.value:.2f}")
     def _execute_sell(self, i):
-        date=self.dates[i]
-        date=pd.to_datetime(date).to_pydatetime().date()
+        date=self.dates[i].date()
         sell_price = self.opens[i]
         if  self.position == 0 or sell_price <= 0: return # 避免错误
         sell_comm = self.position * sell_price * self.init_comm     
@@ -94,8 +92,7 @@ class Cerebro:
                 current_value = self.cash + self.position * self.closes[i]
                 self.value_curve.append((self.dates[i], current_value ,bench_value))       
             if i==len(self.df)-1:
-                date=self.dates[i]
-                date=pd.to_datetime(date).to_pydatetime().date()
+                date=self.dates[i].date()
                 pnlcomm_last=(self.closes[i]-self.buy_price)*self.position-self.buy_price*self.position*self.init_comm
                 self.pl_list.append(pnlcomm_last)
                 self.history.append(f"{date}: 持有 {self.position}股@ {self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}")
@@ -104,8 +101,6 @@ class Cerebro:
         self.generate_html_report()
     def print_results(self):
         """打印最终的回测结果和性能指标"""
-        if not self.value_curve or not self.log_path:
-            return            
         value_df = pd.DataFrame(self.value_curve, columns=['date','value','bench_value'])
         value_df.set_index('date', inplace=True)  
         end_value = value_df['value'].iloc[-1]
@@ -137,6 +132,8 @@ class Cerebro:
         self.pl_ratio=((sum(p_list)/len(p_list) if len(p_list)!=0 else 0 )/average_l) if average_l!=0 else 0
         trade_frequency=trades_time/num_years # 交易频率(Trade Frequency)
         diff_t=time.time()-self.init_time 
+        if not self.value_curve or not self.log_path :
+            return    
         print(f"\n{'='*20}回测结果及分析{'='*20}")
         print(f"策略: {(self.strategy_params.get('short_maperiod', 'N/A'),self.strategy_params.get('long_maperiod', 'N/A'))}日DMA均线")
         print(f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}")
@@ -147,10 +144,9 @@ class Cerebro:
         print(f"超额年化收益率: {excess_cagr:.2%}\t\t最大回撤(max_dd): {self.max_dd:.2%}")
         print(f"年化夏普比率(sharpe): {self.sharpe:.2f}\t卡玛比率(calmar): {self.calmar:.2f}")
         print(f"盈亏比(pl_ratio): {self.pl_ratio:.2f}\t\t胜率(win_ratio): {self.win_ratio:.2%}") 
-        print(f"交易次数: {trades_time}\t\t\t交易频率: {trade_frequency:.2f}次") 
+        print(f"交易次数: {trades_time}\t\t\t交易频率: {trade_frequency:.2f}次")   
         with open(self.log_path, 'w', encoding='utf-8') as f:
-            for record in self.history:
-                f.write(record + '\n')
+            f.write('\n'.join(self.history))
             print(f"交易历史已保存至 {self.log_path}")
     def plot_results(self):
         """绘制净值曲线和回撤"""   
@@ -228,7 +224,6 @@ if __name__ == '__main__':
     df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
     df.set_index('date',inplace=True)
     df.sort_index(inplace=True)
-
   
     start_date = pd.to_datetime("2015-01-01")
     end_date = pd.to_datetime("2027-01-01")
@@ -251,6 +246,7 @@ if __name__ == '__main__':
                         cash=initial_cash, 
                     commission=commission_rate,)
     cerebro.run() 
+
     # 循环测试不同的均线周期
     # for period in [10, 20, 30, 50, 60]:
     #     print(f"\n\n{'='*20} 测试均线周期: {period} {'='*20}")     
@@ -261,3 +257,30 @@ if __name__ == '__main__':
     #                       cash=initial_cash, 
     #                   commission=commission_rate,draw=False)
     #     cerebro.run()
+
+    from joblib import Parallel, delayed
+    time_mul=time.time()
+
+    def run_dma_period(short_period, long_period, df, start_date, end_date, cash, comm):
+        strategy_params = {'short_maperiod': short_period, 'long_maperiod': long_period}
+        cerebro = Cerebro(df.copy(), start_date, end_date, '', '', time.time(),
+                        strategy_params=strategy_params,
+                        isdraw=False,
+                        cash=cash,
+                        commission=comm)
+        cerebro.run()
+        return {
+            'short': short_period,
+            'long': long_period,
+            'cagr': cerebro.cagr,  # 你可以返回score_strategy()得分也行
+            'sharpe': cerebro.sharpe,
+            'calmar': cerebro.calmar
+        }
+    
+    short_list = [2, 5, 10,15]
+    long_list = [20, 30, 60]
+    param_grid = [(s, l) for s in short_list for l in long_list if s < l]
+    results = Parallel(n_jobs=-1)(delayed(run_dma_period)(s, l, df, start_date, end_date, initial_cash, commission_rate)
+                                for s, l in param_grid)
+    result_df = pd.DataFrame(results).sort_values(by='sharpe', ascending=False)
+    print(result_df,'\n',f'用时{time.time()-time_mul:.2f}s')

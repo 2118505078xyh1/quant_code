@@ -32,17 +32,17 @@ class Cerebro:
         self.df[f'ma{ma_period}'] = self.df['close'].rolling(window=ma_period).mean() 
         self.df['pre_close']=self.df['close'].shift(1)
         self.df['indicator']=(self.df['close']-self.df[f'ma{ma_period}']).shift(1)
-        self.df=self.df[self.start_date:self.end_date]
+        self.df=self.df[self.start_date:self.end_date].copy()
         self.df.reset_index(inplace=True)
-        self.dates = self.df['date'].values
-        self.opens = self.df['open'].values
-        self.closes = self.df['close'].values
-        self.pre_closes = self.df['pre_close'].values# 重命名以避免混淆  
-        self.indicators = self.df['indicator'].values
+        self.df['date']=pd.to_datetime(self.df['date'])
+        self.dates = self.df['date'].tolist()
+        self.opens = self.df['open'].to_numpy()
+        self.closes = self.df['close'].to_numpy()
+        self.pre_closes = self.df['pre_close'].to_numpy()# 重命名以避免混淆  
+        self.indicators = self.df['indicator'].to_numpy()
         self.start_index = self.df['indicator'].first_valid_index() or 0    
     def _execute_buy(self,i,buy_size):
-        date=self.dates[i]
-        date=pd.to_datetime(date).to_pydatetime().date()
+        date=self.dates[i].date()
         close = self.closes[i]
         buy_price = self.opens[i]                
         buy_comm = buy_price * buy_size * self.init_comm 
@@ -57,8 +57,7 @@ class Cerebro:
             self.first_cash = round(self.cash,5)
         self.history.append(f"{date}: buy {self.position}股@ { self.buy_price:.2f}价格, 手续费 {buy_comm:.2f}, 收盘后净值 {self.value:.2f}")
     def _execute_sell(self, i):
-        date=self.dates[i]
-        date=pd.to_datetime(date).to_pydatetime().date()
+        date=self.dates[i].date()
         sell_price = self.opens[i]
         if  self.position == 0 or sell_price <= 0: return # 避免错误
         sell_comm = self.position * sell_price * self.init_comm     
@@ -128,6 +127,8 @@ class Cerebro:
         trade_frequency=trades_time/num_years # 交易频率(Trade Frequency)
         score=self.score_strategy()
         diff_t=time.time()-self.init_time  
+        if not self.value_curve or not self.log_path:
+            return 
         print(f"\n{'='*20}回测结果及分析{'='*20}")
         print(f"策略名字: {self.strategy_params.get('maperiod', 'N/A')}日SMA均线")
         print(f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}")
@@ -140,11 +141,8 @@ class Cerebro:
         print(f"盈亏比(pl_ratio): {self.pl_ratio:.2f}\t\t胜率(win_ratio): {self.win_ratio:.2%}") 
         print(f"交易次数: {trades_time}\t\t\t交易频率: {trade_frequency:.2f}次") 
         print(f"策略得分: {score}分") 
-        if not self.value_curve or not self.log_path:
-            return 
         with open(self.log_path, 'w', encoding='utf-8') as f:
-            for record in self.history:
-                f.write(record + '\n')
+           f.write('\n'.join(self.history))
         #print(f"交易历史已保存至 {self.log_path}")
     def plot_results(self):
         """绘制净值曲线和回撤"""
@@ -158,7 +156,8 @@ class Cerebro:
             plt.rcParams["font.sans-serif"] = ["SimHei"]
         plt.rcParams["axes.unicode_minus"] = False
         value_df = pd.DataFrame(self.value_curve, columns=['date','value','bench_value'])
-        value_df.set_index(pd.to_datetime(value_df['date']), inplace=True) 
+        value_df['date'] = pd.to_datetime(value_df['date'])
+        value_df.set_index('date', inplace=True)
         rolling_max = value_df['value'].cummax()
         drawdown = (value_df['value'] - rolling_max) / rolling_max    
         fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(10, 6), gridspec_kw={'height_ratios': [5, 1]})      
@@ -264,16 +263,36 @@ if __name__ == '__main__':
                         cash=initial_cash, 
                     commission=commission_rate,)
     cerebro.run()
+
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]
     # ma_list=[ 25,30,35,40,45,50]
     # ma_list=[x for x in range(35,48)]
+    # ma_list=list(range(35,48,2))
     # t1=time.time()
     # for period in ma_list: # 循环测试不同的均线周期    
     #     strategy_params = {'maperiod': period}      
-    #     cerebro = Cerebro(main_df,log_path,html_path,t1,
+    #     cerebro = Cerebro(df,start_date,end_date,log_path,html_path,t1,
     #                     strategy_class=SimpleMAStrategy, 
     #                     strategy_params=strategy_params,
     #                     isdraw=isdraw,
     #                     cash=initial_cash, 
     #                 commission=commission_rate,)
     #     cerebro.run()
+
+    from joblib import Parallel, delayed
+
+    def run_period(period):
+        strategy_params = {'maperiod': period}
+        cerebro = Cerebro(df, start_date, end_date, '', '', time.time(),
+                        strategy_class=SimpleMAStrategy,
+                        strategy_params=strategy_params,
+                        isdraw=False,
+                        cash=initial_cash,
+                        commission=commission_rate)
+        cerebro.run()
+        return {'period': period, 'score': cerebro.score_strategy()[0], 'CAGR': cerebro.cagr}
+
+    periods = [5, 10, 20, 30, 60, 100]
+    results = Parallel(n_jobs=-1)(delayed(run_period)(p) for p in periods)
+    result_df = pd.DataFrame(results)
+    print(result_df)
