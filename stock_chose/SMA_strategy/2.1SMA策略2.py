@@ -240,7 +240,7 @@ if __name__ == '__main__':
     df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
     df.set_index('date',inplace=True)
     df.sort_index(inplace=True)
-    start_date ="1990-01-01"
+    start_date ="2015-01-01"
     end_date = "2027-01-01"
     file_path=__file__
     import os
@@ -251,10 +251,10 @@ if __name__ == '__main__':
     # html_path=''
     initial_cash = 1000000
     commission_rate = 0.0003  
-    isdraw=False
+    isdraw=True
     # *定义策略参数字典
     # 向 Cerebro 传递策略类和参数字典
-    strategy_params = {'maperiod': 20}
+    strategy_params = {'maperiod': 60}
     time_init=time.time()
     cerebro = Cerebro(df,start_date,end_date,log_path,html_path,time_init,
                         strategy_class=SimpleMAStrategy, 

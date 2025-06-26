@@ -1,13 +1,8 @@
 # ui/main_window.py
 
-import pandas as pd
 import numpy as np
 import pyqtgraph as pg
-from pyqtgraph import FillBetweenItem
-from pyqtgraph.Qt import QtWidgets, QtCore, QtGui
-from pyqtgraph.Qt.QtWidgets import (QMainWindow, QWidget, QHBoxLayout, QDockWidget, 
-                                    QTabWidget, QSpinBox, QLabel, QColorDialog)
-
+from pyqtgraph.Qt import QtWidgets, QtCore
 import config
 from .widgets import CandlestickItem, DateAxis
 from . import panels
@@ -15,7 +10,7 @@ from core.data_handler import calculate_indicators, find_macd_cross, standardize
 from core.backtesting import Cerebro
 from core.strategies import SingleMAStrategy, DoubleMAStrategy
 
-class StockChartWindow(QMainWindow):
+class StockChartWindow(QtWidgets.QMainWindow):
     def __init__(self, raw_df):
         super().__init__()
         self.raw_df = standardize_dataframe(raw_df)
@@ -40,8 +35,8 @@ class StockChartWindow(QMainWindow):
         self.setWindowTitle('全功能股票图表分析 (重构版)')
         self.setGeometry(100, 80, 1600, 900)
         
-        self.central_widget = QWidget()
-        self.main_layout = QHBoxLayout(self.central_widget)
+        self.central_widget = QtWidgets.QWidget()
+        self.main_layout = QtWidgets.QHBoxLayout(self.central_widget)
         self.setCentralWidget(self.central_widget)
         
         self.layout_widget = pg.GraphicsLayoutWidget()
@@ -78,8 +73,8 @@ class StockChartWindow(QMainWindow):
             self.plots[name] = plot
 
     def setup_docks(self):
-        dock = QDockWidget("工具面板", self)
-        tab_widget = QTabWidget(); tab_widget.setTabPosition(QTabWidget.TabPosition.South)
+        dock = QtWidgets.QDockWidget("工具面板", self)
+        tab_widget = QtWidgets.QTabWidget(); tab_widget.setTabPosition(QtWidgets.QTabWidget.TabPosition.South)
         tab_widget.addTab(panels.create_display_panel(self), "显示开关")
         tab_widget.addTab(panels.create_param_panel(self), "参数配置")
         tab_widget.addTab(panels.create_grid_panel(self), "价格网格")
@@ -154,7 +149,7 @@ class StockChartWindow(QMainWindow):
             layout.setParent(None); label.deleteLater(); spinbox.deleteLater();
         self.sma_param_widgets.clear()
         for i, period in enumerate(self.params['sma_periods']):
-            h_layout = QHBoxLayout(); label = QLabel(f"均线 {i+1}:"); spinbox = QSpinBox(); spinbox.setRange(1, 500); spinbox.setValue(period)
+            h_layout = QtWidgets.QHBoxLayout(); label = QtWidgets.QLabel(f"均线 {i+1}:"); spinbox = QtWidgets.QSpinBox(); spinbox.setRange(1, 500); spinbox.setValue(period)
             h_layout.addWidget(label); h_layout.addWidget(spinbox)
             self.sma_layout.insertLayout(i, h_layout); self.sma_param_widgets.append((h_layout, label, spinbox))
             
@@ -163,7 +158,7 @@ class StockChartWindow(QMainWindow):
         if len(self.params['sma_periods']) > 1: self.params['sma_periods'].pop(); self.update_sma_widgets()
 
     def pick_grid_color(self):
-        color = QColorDialog.getColor(self.grid_color, self, "选择网格颜色")
+        color = QtWidgets.QColorDialog.getColor(self.grid_color, self, "选择网格颜色")
         if color.isValid(): self.grid_color = color; self.update_color_button_style(); self.draw_price_grid()
 
     def update_color_button_style(self):
@@ -207,10 +202,10 @@ class StockChartWindow(QMainWindow):
         strategy_name = self.bt_strategy_combo.currentText()
         
         if strategy_name == "双均线策略":
-            l_s = QHBoxLayout(); l_s.addWidget(QLabel("短期均线:")); s = QSpinBox(); s.setRange(1,200); s.setValue(5); l_s.addWidget(s); self.bt_param_widgets['short_maperiod'] = s; self.bt_strategy_params_layout.addLayout(l_s)
-            l_l = QHBoxLayout(); l_l.addWidget(QLabel("长期均线:")); s = QSpinBox(); s.setRange(2,500); s.setValue(20); l_l.addWidget(s); self.bt_param_widgets['long_maperiod'] = s; self.bt_strategy_params_layout.addLayout(l_l)
+            l_s = QtWidgets.QHBoxLayout(); l_s.addWidget(QtWidgets.QLabel("短期均线:")); s = QtWidgets.QSpinBox(); s.setRange(1,200); s.setValue(5); l_s.addWidget(s); self.bt_param_widgets['short_maperiod'] = s; self.bt_strategy_params_layout.addLayout(l_s)
+            l_l = QtWidgets.QHBoxLayout(); l_l.addWidget(QtWidgets.QLabel("长期均线:")); s = QtWidgets.QSpinBox(); s.setRange(2,500); s.setValue(20); l_l.addWidget(s); self.bt_param_widgets['long_maperiod'] = s; self.bt_strategy_params_layout.addLayout(l_l)
         elif strategy_name == "单均线策略":
-            l = QHBoxLayout(); l.addWidget(QLabel("均线周期:")); s = QSpinBox(); s.setRange(1, 200); s.setValue(20); l.addWidget(s); self.bt_param_widgets['maperiod'] = s; self.bt_strategy_params_layout.addLayout(l)
+            l = QtWidgets.QHBoxLayout(); l.addWidget(QtWidgets.QLabel("均线周期:")); s = QtWidgets.QSpinBox(); s.setRange(1, 200); s.setValue(20); l.addWidget(s); self.bt_param_widgets['maperiod'] = s; self.bt_strategy_params_layout.addLayout(l)
 
     def run_backtest(self):
         self.bt_results_text.setText("准备数据并运行回测..."); QtWidgets.QApplication.processEvents()

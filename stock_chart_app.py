@@ -83,7 +83,7 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.plots['main'].setXRange(start, end, padding=0)
     
     def standardize_df(self, df):
-        df = df.rename(columns={'日期': 'Date', '开盘': 'Open', '最高': 'High', '最低': 'Low', '收盘': 'Close', '成交量': 'Volume'})
+        df = df.rename(columns={'date': 'Date', 'open': 'Open', 'high': 'High', 'low': 'Low', 'close': 'Close', 'volume': 'Volume'})
         required_cols = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
         for col in required_cols:
             if col not in df.columns: raise ValueError(f"错误：DataFrame缺少必需列: {col}")
@@ -414,7 +414,7 @@ if __name__ == '__main__':
     app = QtWidgets.QApplication(sys.argv)
     pg.setConfigOption('background', 'w'); pg.setConfigOption('foreground', 'k')
     try:
-        script_dir = os.path.dirname(os.path.abspath(__file__)); file_path = os.path.join(script_dir, '股票', '601898.csv')
+        script_dir = os.path.dirname(os.path.abspath(__file__)); file_path = os.path.join(script_dir, 'stock', '601898.csv')
         raw_df = pd.read_csv(file_path)
     except (FileNotFoundError, NameError):
         print("错误：无法找到股票文件。正在生成模拟数据进行演示...")
@@ -422,5 +422,5 @@ if __name__ == '__main__':
         open_prices = base_price + np.random.uniform(-1, 1, 500).cumsum(); close_prices = open_prices + np.random.uniform(-0.5, 0.5, 500)
         high_prices = np.maximum(open_prices, close_prices) + np.random.uniform(0, 0.5, 500); low_prices = np.minimum(open_prices, close_prices) - np.random.uniform(0, 0.5, 500)
         volumes = np.random.randint(100000, 1000000, 500)
-        raw_df = pd.DataFrame({'日期': dates, '开盘': open_prices, '收盘': close_prices, '最高': high_prices, '最低': low_prices, '成交量': volumes})
+        raw_df = pd.DataFrame({'date': dates, 'open': open_prices, 'close': close_prices, 'high': high_prices, 'low': low_prices, 'volume': volumes})
     window = StockChartWindow(raw_df); window.show(); sys.exit(app.exec())

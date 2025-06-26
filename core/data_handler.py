@@ -6,8 +6,8 @@ import numpy as np
 def standardize_dataframe(df):
     """标准化DataFrame列名。"""
     rename_map = {
-        '日期': 'Date', '开盘': 'Open', '最高': 'High',
-        '最低': 'Low', '收盘': 'Close', '成交量': 'Volume'
+        'date': 'Date', 'open': 'Open', 'high': 'High',
+        'low': 'Low', 'close': 'Close', 'volume': 'Volume'
     }
     df = df.rename(columns=rename_map)
     required_cols = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume']
