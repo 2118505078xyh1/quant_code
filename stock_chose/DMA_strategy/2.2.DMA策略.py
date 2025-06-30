@@ -4,12 +4,11 @@ import matplotlib.pyplot as plt
 import time
 import os
 class Cerebro:
-    def __init__(self,df,start_date,end_date,logtxt_path,html_path,time_init, strategy_params={},isdraw=True, cash=1000000, commission=0.0002):
+    def __init__(self,df,start_date,end_date,logtxt_path,time_init, strategy_params={},isdraw=True, cash=1000000, commission=0.0002):
         self.init_df=df
         self.start_date = start_date
         self.end_date = end_date 
         self.log_path=logtxt_path
-        self.html_path=html_path
         self.init_time=time_init
         self.strategy_params = strategy_params # 存储策略参数字典，例如 {'maperiod': 30} 
         self.isdraw=isdraw
@@ -98,7 +97,6 @@ class Cerebro:
                 self.history.append(f"{date}: 持有 {self.position}股@ {self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}")
         self.print_results()
         self.plot_results()
-        self.generate_html_report()
     def print_results(self):
         """打印最终的回测结果和性能指标"""
         value_df = pd.DataFrame(self.value_curve, columns=['date','value','bench_value'])
@@ -176,42 +174,7 @@ class Cerebro:
         plt.tight_layout()  
         if  self.isdraw:    
             plt.show()
-    def generate_html_report(self):
-        if not self.html_path:return
-        logs = self.history
-        html_content = f"""
-        <html>
-        <head>
-            <meta charset="UTF-8">
-            <title>回测报告</title>
-            <style>
-                body {{ font-family: Arial, sans-serif; padding: 20px; }}
-                h1 {{ color: #2c3e50; }}
-                table {{ border-collapse: collapse; width: 60%; margin-bottom: 30px; }}
-                th, td {{ border: 1px solid #ddd; padding: 8px; text-align: center; }}
-                th {{ background-color: #3498db; color: white; }}
-                .log {{ white-space: pre-wrap; background: #f5f5f5; padding: 10px; border: 1px solid #ddd; max-height: 300px; overflow-y: scroll; }}
-            </style>
-        </head>
-        <body>
-            <h1>策略回测报告</h1>
-            <table>
-                <tr><th>指标</th><th>数值</th></tr>
-                <tr><td>年化收益率 (CAGR)</td><td>{self.cagr}</td></tr>
-                <tr><td>最大回撤(Max Drawdown)</td><td>{self.max_dd:.2%}</td></tr>    
-                <tr><td>夏普比率(Sharpe)</td><td>{self.sharpe:.2f}</td></tr>
-                <tr><td>卡玛比率(Calmar)</td><td>{self.calmar:.2f}</td></tr>
-                <tr><td>盈亏比</td><td>{self.pl_ratio:.2f}</td></tr>  
-                <tr><td>胜率</td><td>{self.win_ratio:.2%}</td></tr>
-            </table>
-            <h2>交易日志</h2>
-            <div class="log">{'<br>'.join(logs)}</div>
-        </body>
-        </html>
-        """
-        with open(self.html_path, 'w', encoding='utf-8') as f:
-            f.write(html_content)
-        print(f"回测报告已保存到: {self.html_path}")
+
 
 # --- 主程序入口 ---
 if __name__ == '__main__':
@@ -220,11 +183,13 @@ if __name__ == '__main__':
     csv_file = './股指/上证指数-19901219-20250609.csv'
     csv_file = './stock/601898.csv'
     df = pd.read_csv(csv_file, parse_dates=['date'], index_col='date')
-    DATA_ROOT = '<data_root>/stock_data_parquet/'                  
-    df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
+    import duckdb
+    database_path='<data_root>/quant_data.duckdb'
+    con = duckdb.connect(f'{database_path}')
+    stocks_name1='stocks_data'
+    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
     df.set_index('date',inplace=True)
     df.sort_index(inplace=True)
-  
     start_date = pd.to_datetime("2015-01-01")
     end_date = pd.to_datetime("2027-01-01")
     file_path=__file__
@@ -240,7 +205,7 @@ if __name__ == '__main__':
     # *定义策略参数字典
     # 向 Cerebro 传递策略类和参数字典
     strategy_params = {'short_maperiod': 2,'long_maperiod': 23}
-    cerebro = Cerebro(df,start_date,end_date,log_path,html_path,time_init,
+    cerebro = Cerebro(df,start_date,end_date,log_path,time_init,
                         strategy_params=strategy_params,
                         isdraw=isdraw,
                         cash=initial_cash, 
@@ -263,7 +228,7 @@ if __name__ == '__main__':
 
     def run_dma_period(short_period, long_period, df, start_date, end_date, cash, comm):
         strategy_params = {'short_maperiod': short_period, 'long_maperiod': long_period}
-        cerebro = Cerebro(df.copy(), start_date, end_date, '', '', time.time(),
+        cerebro = Cerebro(df.copy(), start_date, end_date, '', time.time(),
                         strategy_params=strategy_params,
                         isdraw=False,
                         cash=cash,

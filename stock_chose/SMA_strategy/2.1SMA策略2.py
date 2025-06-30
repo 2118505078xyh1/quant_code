@@ -236,12 +236,13 @@ if __name__ == '__main__':
     csv_path = './股指/纳斯达克-19910812-20250606.csv'
     csv_path = './stock/601898.csv'
     df = pd.read_csv(csv_path, parse_dates=['date'], index_col='date')
-    DATA_ROOT = '<data_root>/stock_data_parquet/'                  
-    df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
-    df.set_index('date',inplace=True)
-    df.sort_index(inplace=True)
+    # DATA_ROOT = '<data_root>/stock_data_parquet/'                  
+    # df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
+    # df.set_index('date',inplace=True)
+    # df.sort_index(inplace=True)
     import duckdb
-    con = duckdb.connect('mydata.duckdb')
+    database_path='<data_root>/quant_data.duckdb'
+    con = duckdb.connect(f'{database_path}')
     stocks_name1='stocks_data'
     df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
     df.set_index('date',inplace=True)
