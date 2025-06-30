@@ -4,15 +4,20 @@ import pandas as pd
 # stock_board_concept_name_em_df = ak.stock_board_concept_name_em()
 # print(stock_board_concept_name_em_df)
 # 行业板块
-path_1 = '<data_root>/stock_chose/stock_board_industry.csv'
-stock_board_industry_name_em_df = ak.stock_board_industry_name_em()
-print(stock_board_industry_name_em_df)
-stock_board_industry_name_em_df.to_csv(path_1, index=False)
-stock_list_df = pd.read_csv(path_1, dtype={'板块名称': str})
-stock_list_df ['总市值'] = pd.to_numeric(stock_list_df ['总市值']/1e+8, errors='coerce') # 单位换算成亿元
-stock_list_df=stock_list_df.sort_values(by='总市值',ascending=False).reset_index(drop=True)
-stock_list_df.to_csv(path_1, index=False)
-
+# path_1 = '<data_root>/stock_chose/stock_board_industry.csv'
+# stock_board_industry_name_em_df = ak.stock_board_industry_name_em()
+# print(stock_board_industry_name_em_df)
+# stock_board_industry_name_em_df.to_csv(path_1, index=False)
+# stock_list_df = pd.read_csv(path_1, dtype={'板块名称': str})
+# stock_list_df ['总市值'] = pd.to_numeric(stock_list_df ['总市值']/1e+8, errors='coerce') # 单位换算成亿元
+# stock_list_df=stock_list_df.sort_values(by='总市值',ascending=False).reset_index(drop=True)
+# stock_list_df.to_csv(path_1, index=False)
+import akshare as ak
+path_2 = '<data_root>/stock_chose/stock_board_industry2.csv'
+industry_df = ak.stock_board_industry_summary_ths()
+industry_df=industry_df.sort_values(by='总成交额',ascending=False).reset_index(drop=True)
+industry_df.to_csv(path_2, index=False)
+print(industry_df)
 # stock_market_pe_lg_df = ak.stock_market_pe_lg(symbol="上证")#symbol="上证"; choice of {"上证", "深证", "创业板", "科创版"}
 # print(stock_market_pe_lg_df.iloc[-1])
 # stock_market_pb_lg_df = ak.stock_market_pb_lg(symbol="上证")

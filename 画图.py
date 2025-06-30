@@ -264,10 +264,11 @@ if __name__ == '__main__':
     # 读取数据
     # 请确保CSV文件与脚本在同一目录下的 '股票' 文件夹中，或使用绝对路径
     try:
-        file_path = os.path.join(os.path.dirname(__file__), '股票/601898.csv')
+        file_path = os.path.join(os.path.dirname(__file__), 'etf\\512690酒.csv')
+        print(file_path)
         df = pd.read_csv(file_path, parse_dates=['日期'])
     except FileNotFoundError:
-        print(f"错误：无法找到文件。请确保 '601898.csv' 文件位于脚本所在目录的'股票'子文件夹下。")
+        print(f"错误：无法找到文件。")
         # 为方便演示，若找不到文件则生成模拟数据
         print("正在生成模拟数据进行演示...")
         dates = pd.to_datetime(pd.date_range(end=pd.Timestamp.now(), periods=200).date)

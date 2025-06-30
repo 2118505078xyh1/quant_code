@@ -141,8 +141,8 @@ class OverUnderMovAv(bt.Indicator):
         self.l.overunder = bt.Cmp(movav, self.data)
 def get_stock_df(txt):
     stock_df =pd.read_csv(txt)
-    stock_df=stock_df.iloc[:, :7]  # 获取前 7 列
-    del stock_df['股票代码']  # 处理字段命名，以符合 Backtrader 的要求
+    stock_df=stock_df.iloc[:, :6]  # 获取前 7 列
+   # del stock_df['股票代码']  # 处理字段命名，以符合 Backtrader 的要求
     stock_df.columns = [ 'date','open', 'close','high','low','volume',]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
     stock_df.index = pd.to_datetime(stock_df['date'],)
@@ -178,9 +178,9 @@ if __name__ =='__main__':
 
     index_df1=get_index_df1('./股指/1纳斯达克1991-202506.csv')
     index_df2=get_index_df1('./股指/2上证指数1990-202506.csv')
-    stock_df=get_stock_df('./股票/601898.csv')
+    stock_df=get_stock_df('./stock/601898.csv')
     index_df=get_index_df('sh000300.csv')
-    start_date=datetime(1997, 1, 3)
+    start_date=datetime(2020, 1, 2)
     end_date=datetime(2030, 1, 1)
     data = bt.feeds.PandasData(dataname=index_df1, fromdate=start_date, todate=end_date)  # 加载数据
     cerebro.adddata(data)  # 将数据传入回测系统

@@ -240,6 +240,15 @@ if __name__ == '__main__':
     df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
     df.set_index('date',inplace=True)
     df.sort_index(inplace=True)
+    import duckdb
+    con = duckdb.connect('mydata.duckdb')
+    stocks_name1='stocks_data'
+    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
+    df.set_index('date',inplace=True)
+    df.sort_index(inplace=True)
+    # 显示查询结果
+    print(df.head(),len(df))
+
     start_date ="2015-01-01"
     end_date = "2027-01-01"
     file_path=__file__

@@ -5,7 +5,7 @@ import numpy as np
 import time
 import akshare as ak
 import random
-path_csv='<data_root>/stock_chose/股票池2.csv'
+path_csv='<data_root>/stock_chose/stockpool2.csv'
 df=pd.read_csv(path_csv ,dtype={'code': str})
 indexs=df.index
 columns=df.columns
