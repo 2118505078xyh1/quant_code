@@ -56,15 +56,16 @@ def to_float(required_convert_cols,part_df):
     return part_df
 if __name__ == '__main__':
     # --- 配置 ---
-    path_stock_list = '<data_root>/stock_chose/stockpool1.csv'
+    dirname1=os.path.dirname(__file__)
+    dirname2=os.path.dirname(dirname1)
+    path_stock_list = os.path.join(dirname2,'stock_chose/stockpool1.csv')
     #path_stock_list = '<data_root>/stock_chose/stock_hs300.csv'
-    data_root = '<data_root>/stock_data_finance/'
-    temp1_root='<data_root>/temp_finance_parts1/'
-    temp2_root='<data_root>/temp_finance_parts2/'
-    path_wrong= '<data_root>/stock_gain/财务指标出错的股票.txt'
+    data_root = os.path.join(dirname2,'stock_data_finance/')
+    temp1_root=os.path.join(dirname2,'temp_finance_parts1/')
+    temp2_root=os.path.join(dirname2,'temp_finance_parts2/')
+    path_wrong=os.path.join(dirname2,'stock_gain/财务指标出错的股票.txt') 
     part_size = 30 # 每个分块的理想大小 
     time_init=time.time()
-    print(111)
     if os.path.exists(path_wrong):
         try:
             os.remove(path_wrong)
@@ -77,16 +78,16 @@ if __name__ == '__main__':
     print(f"数据校验器初始化成功，目标目录: {data_root}\n临时分块目录: {temp1_root}")
     # 1. 获取本地和市场代码列表
     try:
-        if os.path.isdir(data_root) and os.listdir(data_root):
-            df_codes = pd.read_parquet( data_root, engine='pyarrow',columns=['code'],filters=[('date', '==',pd.to_datetime('2025-03-31'))])
-            if not df_codes.empty :
-                downloaded_codes = set(df_codes['code'])
-                print(f"本地数据库中已找到 {len(downloaded_codes)} 只股票。")
-            else: 
-                print(f"警告: 从 {data_root} 读取了空的 DataFrame。")
-        else:
-            print(f"文件夹 {data_root} 为空,令本地代码列表为空集。")
-            downloaded_codes=set()
+        import duckdb
+        database_path='<data_root>/quant_data.duckdb'
+        con = duckdb.connect(f'{database_path}')
+        table_name1='stocks_data_finance'
+        df_codes = con.execute(f"SELECT DISTINCT code FROM {table_name1} where date=DATE '2025-03-31';").fetchdf()
+        if not df_codes.empty :
+            downloaded_codes = set(df_codes['code'])
+            print(f"本地数据库中已找到 {len(downloaded_codes)} 只股票。")
+        else: 
+            print(f"警告: 从 {data_root} 读取了空的 DataFrame。")
     except Exception as e:
         print(f"读取本地股票列表失败: {e}")
     list_stock=[]
@@ -161,19 +162,17 @@ if __name__ == '__main__':
     # 5. 将新数据合并到主数据库
     if newly_downloaded_data_list:
         new_df = pd.concat(newly_downloaded_data_list, ignore_index=True)
-        subset=['code', 'date']
+        subset=['code', '报告期']
         new_df = new_df.drop_duplicates(subset=subset).reset_index(drop=True)
         if new_df.empty:
             raise("没有新数据需要合并。")  
         print("\n----- 开始将新数据增量合并到Parquet数据库 -----")    
-        # 准备新数据以进行分区
         new_df['date'] = pd.to_datetime(new_df['报告期'])
-        new_df['year'] = new_df['date'].dt.year
-        new_df['month'] = new_df['date'].dt.month     
-        # 按(年, 月)分组，逐个分区进行合并
-        grouped = new_df.groupby(['year', 'month']) 
-        for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
-            data_for_month.to_parquet(temp2_root,engine='pyarrow',compression='snappy',partition_cols=['year', 'month'],existing_data_behavior='overwrite_or_ignore')           
+        new_df['code']= new_df['code'].astype(str).str.zfill(6)
+        grouped = new_df.groupby(['code',]) 
+        for code, data_df in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
+            print(data_df)
+            data_df.to_parquet(temp2_root,engine='pyarrow',compression='snappy',partition_cols=['code'],existing_data_behavior='overwrite_or_ignore')           
         print("所有新数据已成功合并到数据库！")  
     # 6. 清理临时目录
     print("正在清理临时分块文件...")

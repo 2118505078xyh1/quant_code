@@ -35,22 +35,24 @@ CREATE TABLE IF NOT EXISTS {stocks_name1} (
     volume FLOAT,
     amount FLOAT,);
 """)
+import os
 import pyarrow.dataset as ds
 data_path1 = '<data_root>/stock_daily'
 data_path1 = '<code_root>/stock_data'
-dataset = ds.dataset(data_path1, format="parquet", partitioning="hive")
-# 加载为 pandas DataFrame
-df = dataset.to_table().to_pandas()
-df=df.iloc[:,0:8]
-df=df[['date','code','open','high','low','close','volume','amount']]
-df['code']=df['code'].astype(str).str.zfill(6)
-#print(df.head())
-# 注册视图view
-con.register('tmp_df', df)
-# 插入数据
-con.execute(f"INSERT INTO {stocks_name1}  SELECT * FROM tmp_df;")
-# 释放视图view
-con.unregister('tmp_df')
+if os.path.exists(data_path1):
+    dataset = ds.dataset(data_path1, format="parquet", partitioning="hive")
+    # 加载为 pandas DataFrame
+    df = dataset.to_table().to_pandas()
+    df=df.iloc[:,0:8]
+    df=df[['date','code','open','high','low','close','volume','amount']]
+    df['code']=df['code'].astype(str).str.zfill(6)
+    #print(df.head())
+    # 注册视图view
+    con.register('tmp_df', df)
+    # 插入数据
+    con.execute(f"INSERT INTO {stocks_name1}  SELECT * FROM tmp_df;")
+    # 释放视图view
+    con.unregister('tmp_df')
 # 去重
 con.execute(f"""
 CREATE TABLE stocks_dedup AS SELECT DISTINCT * FROM {stocks_name1};
@@ -83,22 +85,22 @@ CREATE TABLE IF NOT EXISTS {stocks_name2} (
     每股经营现金流 FLOAT,
     资产负债率 FLOAT,);
 """)
-import pyarrow.dataset as ds
 data_path2 = '<code_root>/stock_data_finance'
-dataset = ds.dataset(data_path2, format="parquet", partitioning="hive")
-# 加载为 pandas DataFrame
-df = dataset.to_table().to_pandas()
-df=df.iloc[:,0:9]
-df=df[['报告期','code','净资产收益率','净利润','扣非净利润','销售毛利率','营业总收入','每股经营现金流','资产负债率']]
-# print(df.head())
-# 注册视图view
-con.register('tmp_df', df)
-# print(con.execute(f"PRAGMA table_info({stocks_name2})").fetchdf())
-# print(df.columns)  # 查看 tmp_df 有哪些列
-# 插入数据
-con.execute(f"INSERT INTO {stocks_name2}  SELECT * FROM tmp_df;")
-# 释放视图view
-con.unregister('tmp_df')
+if os.path.exists(data_path2):
+    dataset = ds.dataset(data_path2, format="parquet", partitioning="hive")
+    # 加载为 pandas DataFrame
+    df = dataset.to_table().to_pandas()
+    df=df.iloc[:,0:9]
+    df=df[['报告期','code','净资产收益率','净利润','扣非净利润','销售毛利率','营业总收入','每股经营现金流','资产负债率']]
+    # print(df.head())
+    # 注册视图view
+    con.register('tmp_df', df)
+    # print(con.execute(f"PRAGMA table_info({stocks_name2})").fetchdf())
+    # print(df.columns)  # 查看 tmp_df 有哪些列
+    # 插入数据
+    con.execute(f"INSERT INTO {stocks_name2}  SELECT * FROM tmp_df;")
+    # 释放视图view
+    con.unregister('tmp_df')
 # 去重
 con.execute(f"""
 CREATE TABLE stocks_dedup AS SELECT DISTINCT * FROM {stocks_name2};
