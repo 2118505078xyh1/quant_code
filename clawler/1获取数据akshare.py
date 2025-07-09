@@ -106,3 +106,12 @@ fund_etf_hist_em_df .to_csv(f'<data_root>/etf/{str_etf}.csv', index=False)
 
 
 print('已完成下载')
+# | 功能     | 函数名                             | 来源   |
+# | ------ | ------------------------------- | ---- |
+# | A 股日线  | `ak.stock_zh_a_hist`            | 新浪   |
+# | 分钟线    | `ak.stock_zh_a_minute`          | 腾讯   |
+# | ETF 日线 | `ak.fund_etf_hist_em`           | 东方财富 |
+# | 港股     | `ak.stock_hk_hist`              | 新浪   |
+# | 美股     | `ak.stock_us_hist`              | 新浪   |
+# | A 股财报  | `ak.stock_financial_abstract`   | 东方财富 |
+# | A 股指标  | `ak.stock_individual_fund_flow` | 东方财富 |

@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name1} (
     low FLOAT, 
     close FLOAT,
     volume FLOAT,
-    amount FLOAT,);
+    value FLOAT,);
 """)
 import os
 import pyarrow.dataset as ds
@@ -92,7 +92,7 @@ if os.path.exists(data_path2):
     df = dataset.to_table().to_pandas()
     df=df.iloc[:,0:9]
     df=df[['报告期','code','净资产收益率','净利润','扣非净利润','销售毛利率','营业总收入','每股经营现金流','资产负债率']]
-    # print(df.head())
+    print(df.head())
     # 注册视图view
     con.register('tmp_df', df)
     # print(con.execute(f"PRAGMA table_info({stocks_name2})").fetchdf())

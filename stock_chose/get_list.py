@@ -35,7 +35,7 @@ print(industry_df)
 
 # 财报摘要
 path_2=f'<data_root>/stock_chose/stock_financial_abstract_quarter.csv'
-stock_financial_abstract_ths_df = ak.stock_financial_abstract_ths(symbol="001231", indicator="按单季度") #"按单季度"
+stock_financial_abstract_ths_df = ak.stock_financial_abstract_ths(symbol="001231", indicator="按单季度") # "按单季度"
 stock_financial_abstract_ths_df.to_csv(path_2, index=False)
 # stock_financial_abstract_ths_df=pd.read_csv('<data_root>/stock_gain/stock_financial_abstract_ths_df2.csv')
 # print(stock_financial_abstract_ths_df['净资产收益率'],stock_financial_abstract_ths_df['净资产收益率'][0],stock_financial_abstract_ths_df['净资产收益率'][0]=='False',
