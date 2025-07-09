@@ -129,14 +129,14 @@ def stock_history_data_bymyself(code: str,start_date: str = "20000101", end_date
         end_date = datetime.now().strftime("%Y%m%d")
     df1=stock_history_data_em(code,start_date=start_date,end_date=end_date,period='day', adjust='')
     df2=stock_history_data_em(code,start_date=start_date,end_date=end_date,period='day', adjust='hfq')
-    df1=df1[["date","code", "open", "close", "high", "low", "volume", "value",]]
+    df1=df1[["date","code", "open", "close", "high", "low", "volume", "value",'turnover','amplitude','pct_change','chg']]
     df2=df2[["date","code", "open", "close", "high", "low", "volume", "value",]]
-    df3=df1[["date","code",]]
+
     df2=df2.rename(columns={"open":'hfq_open', "close":"hfq_close", "high":"hfq_high", "low":'hfq_low',})
-    df=pd.concat(objs=[df1,df2,df3],axis=1,)
+    df=pd.concat(objs=[df1,df2,],axis=1,)
     #df=df.drop_duplicates(keep='last',subset=["date","code", ])#去除重复行
     df=df.loc[:,~df.columns.duplicated()]#除重复列
-    df=df[["date","code","open","close","high","low",'hfq_open',"hfq_close","hfq_high",'hfq_low',"volume","value",]]
+    df=df[["date","code","open","close","high","low",'hfq_open',"hfq_close","hfq_high",'hfq_low',"volume","value",'turnover','amplitude','pct_change','chg',]]
     return df
 
 
@@ -149,7 +149,7 @@ if __name__=='__main__':
     temp_path_stock_history_em=os.path.join(os.path.dirname(__file__),"stock_history_em.csv")
     temp_path_stock_history_bm=os.path.join(os.path.dirname(__file__),"stock_history_bm.csv")
     # 东方财富
-    stock_history_data_em_df = stock_history_data_em("300750",start_date="",period='day', adjust='qfq') #159915 510050  002884
+    stock_history_data_em_df = stock_history_data_em("300750",start_date="",period='day', adjust='hfq') #159915 510050  002884 300750
     print(stock_history_data_em_df)
     stock_history_data_em_df.to_csv(temp_path_stock_history_em, encoding="utf-8-sig")
     # # 示例调用2
@@ -157,7 +157,7 @@ if __name__=='__main__':
     # print(df.head())
 
     # bymyself
-    stock_history_data_bm_df = stock_history_data_bymyself("300750",start_date="",) #159915 510050  002884
+    stock_history_data_bm_df = stock_history_data_bymyself("300750",start_date="",) #159915 510050  002884 300750
     print(stock_history_data_bm_df)
     stock_history_data_bm_df.to_csv(temp_path_stock_history_bm, encoding="utf-8-sig")
   

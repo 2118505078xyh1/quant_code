@@ -4,13 +4,11 @@ import os
 import sys
 import time
 import random
-# 你自己定义的函数
-
-project_path=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from needed_fun import get_deal_finance_a_sina 
+# 自定义的函数导入
+project_path='D:\代码\quant'
 sys.path.append(project_path)
-
-from clawler.finance_sina import get_deal_finance_a_sina  # 确保正确导入
-from stock_chose.get_code import get_code_csv
+from stock_chose.get_code import get_code_csv,get_need_codes
 
 def get_stocks_code() -> list[str]:
     """获取沪深主板股票代码"""
@@ -24,10 +22,13 @@ def get_stocks_code1() -> list[str]:
 
 def get_stocks_code2() -> list[str]:
     """测试"""
-    return get_code_csv()*10
+    return get_code_csv('hs300.csv')
 
+def get_stocks_code3() -> list[str]:
+    """测试"""
+    return get_need_codes()
 
-def worker(code, output_dir="stock_a_data"):
+def worker(code, output_dir):
     try:
         os.makedirs(output_dir, exist_ok=True)
         df = get_deal_finance_a_sina(code)
@@ -44,7 +45,7 @@ def worker(code, output_dir="stock_a_data"):
         return False
 
 
-async def fetch_and_save_all(codes, output_dir="stock_a_data", max_workers=10):
+async def fetch_and_save_all(codes, output_dir, max_workers=10):
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         tasks = [loop.run_in_executor(executor, worker, code, output_dir) for code in codes]
@@ -53,8 +54,8 @@ async def fetch_and_save_all(codes, output_dir="stock_a_data", max_workers=10):
     success_count = sum(1 for r in results if r is True)
     print(f"\n✅ 成功：{success_count} / 总数：{len(codes)}")
 
-async def main(output_dir="stock_a_data", max_workers=30):
-    codes = get_stocks_code2()
+async def main(output_dir, max_workers=30):
+    codes = get_stocks_code3()
     print(f"🔍 需要抓取股票数：{len(codes)}")
 
     batch_size = 200
@@ -74,7 +75,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         output_dir = sys.argv[1]
     else:
-        output_dir = "stock_a_data"
+        output_dir = "D:\\代码\\quant\\data\\stock_a_finance_data"
         print(f" 未指定输出路径，使用默认路径：{output_dir}")
 
     t1 = time.time()

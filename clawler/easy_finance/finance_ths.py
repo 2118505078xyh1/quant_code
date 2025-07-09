@@ -212,7 +212,7 @@ if __name__=='__main__':
     financial_cash_df_ths=stock_financial_report_ths("600600","cash",'按年度')
     financial_cash_df_ths.to_csv(temp_path_cash_ths,encoding='utf-8-sig')
     
-    time.sleep(30)
+    time.sleep(10)
     for path in [temp_path_abstract_ths,temp_path_debt_ths,temp_path_benefit_ths, temp_path_cash_ths,]:
         if os.path.exists(path):
             os.remove(path)

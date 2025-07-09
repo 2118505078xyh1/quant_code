@@ -4,4 +4,15 @@
 # pip install 
 # pip install -r requirements.txt
 
-
+## requirement
+pip
+numpy
+pandas
+matplotlib
+tqdm
+akshare 
+pyarrow
+pyqtgraph
+PyQt6
+scikit-learn
+statsmodels

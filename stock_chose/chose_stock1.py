@@ -16,7 +16,7 @@ MAX_RETRIES = 3
 dirname1=os.path.dirname(__file__)
 dirname2=os.path.dirname(dirname1)
 path_save_csv = os.path.join(dirname1,'stockpool1.csv')
-path_stock_list_df =os.path.join(dirname2,'全市场实时行情快照数据/stock_list_df20250701.csv') 
+path_stock_list_df =os.path.join(dirname2,'全市场实时行情快照数据/stock_list_df20250709.csv') 
 # 获取全市场实时行情快照数据
 if not os.path.exists(path_stock_list_df):
     spot_df = None   
