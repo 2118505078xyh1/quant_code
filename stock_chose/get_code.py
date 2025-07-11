@@ -1,12 +1,20 @@
 import duckdb
 import pandas as pd
 import os
+import datetime
 
+dirname_root='<code_root>/quant/data/'
+
+today_date=datetime.datetime.now().strftime("%Y-%m-%d")
+today_date='2025-07-11'
+print(today_date)
 #数据库duckdb
 def get_code_duckdb(table_name:str)-> list[str]:
-    database_path='<data_root>/quant_data.duckdb'
+    database_path=os.path.join(dirname_root,'quant_data.duckdb') 
+    if not os.path.exists(database_path):
+        os.makedirs(database_path)
     con = duckdb.connect(f'{database_path}')
-    df_codes = con.execute(f"SELECT DISTINCT code FROM {table_name} where date=DATE '2025-03-31';").fetchdf()
+    df_codes = con.execute(f"SELECT DISTINCT code FROM {table_name} where date=DATE '{today_date}';").fetchdf()
     if not df_codes.empty :
         codes = set(df_codes['code'])
     else:codes={}
@@ -22,26 +30,34 @@ def get_code_csv(csv_name:str)-> list[str]:
 
 # parquet
 def get_code_parquet(parquet_dirname:str)-> list[str]:
-    dirname_root=os.path.dirname(os.path.dirname(__file__))
-    data_root =os.path.join(dirname_root,parquet_dirname) 
-    df_codes = pd.read_parquet( data_root, engine='pyarrow',filters=[('date', '==',pd.to_datetime('2025-3-31'))],columns=['code'])
-    codes = set(df_codes['code'].unique())
-    return list(codes)
+    parquet_root =os.path.join(dirname_root,parquet_dirname) 
+    if not os.path.exists(parquet_root):
+        os.makedirs(parquet_root)
+    df = pd.read_parquet(parquet_root, engine='pyarrow')
+    if ('date' not in df.columns) or ('code' not in df.columns):
+       return []
+    else:
+        df = df[df["date"] == pd.to_datetime(f"{today_date}")]
+        df = df[["code"]]
+        codes = set(df['code'].unique())
+        return list(codes)
 
-def get_need_codes():
-    local_codes=set(get_code_duckdb(table_name='stocks_data_finance')) 
-    codes=set(get_code_csv(csv_name='hs300.csv'))-local_codes
+def get_need_codes(csv_name)-> list[str]:
+    """"hs300,hs500,hs1000"""
+    local_codes1=set(get_code_duckdb(table_name='stocks_data')) 
+    local_codes2=set(get_code_parquet(parquet_dirname='stocks_data/'))
+    codes=set(get_code_csv(csv_name=f'{csv_name}.csv'))-local_codes1-local_codes2
     return list(codes)
 
 if __name__ == '__main__':
-    duckdb_codes=get_code_duckdb(table_name='stocks_data_finance')
+    duckdb_codes=get_code_duckdb(table_name='stocks_data')
     print(f"本地duckdb数据库中已找到 {len(duckdb_codes)} 只股票。\n{duckdb_codes[0:20]}")
 
-    csv_codes=get_code_csv(csv_name='hs300.csv')
+    csv_codes=get_code_csv(csv_name='hs300.csv')+get_code_csv('hs500.csv')+get_code_csv('hs1000.csv')
     print(f"本地csv中已找到 {len(csv_codes)} 只股票。\n{csv_codes[0:20]}")
 
-    need_codes=get_need_codes()
-    print(f"需要下载 {len(need_codes)} 只股票。\n{need_codes[0:20]}")
-
-    parquet_codes=get_code_parquet(parquet_dirname='data/stock_a_finance/')
+    parquet_codes=get_code_parquet(parquet_dirname='stocks_data/')
     print(f"本地parquet中已找到 {len(parquet_codes)} 只股票。\n{parquet_codes[0:20]}")
+
+    need_codes=get_need_codes('hs300')+get_need_codes('hs500')+get_need_codes('hs1000')
+    print(f"需要下载 {len(need_codes)} 只股票。\n{need_codes[0:20]}")

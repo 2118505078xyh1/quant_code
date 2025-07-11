@@ -23,8 +23,9 @@ def stock_financial_report_sina(code: str = "600600", symbol: str = "资产负�
             market = "sh"
         elif code.startswith("0") or code.startswith("3") or code.startswith("1")  or code.startswith("4") or code.startswith("8") or code.startswith("2") : 
             market = "sz"
+        else:raise ValueError('代码错误')
     else:
-        print('代码错误')
+        raise ValueError('代码错误')
     paperCode = f"{market}{code}"
     symbol_map = {"资产负债表": "fzb", "利润表": "lrb", "现金流量表": "llb"}
     url = "https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"
@@ -98,8 +99,9 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
             market = "sh"
         elif code.startswith("0") or code.startswith("3") or code.startswith("1")  or code.startswith("4") or code.startswith("8") or code.startswith("2") : 
             market = "sz"
+        else:raise ValueError('代码错误')
     else:
-        print('代码错误')
+        raise ValueError('代码错误')
     paperCode = f"{market}{code}"
     headers = {
         "User-Agent": (
@@ -130,9 +132,7 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
     for key in key_list:
         temp_df = pd.DataFrame(data_json["result"]["data"]["report_list"][key]["data"])
         big_df = pd.concat( objs=[big_df, temp_df["item_value"]], axis=1, ignore_index=True)
-    big_df.index = big_df.iloc[:, 0]
-    big_df = big_df.iloc[:, 1:]
-
+    big_df=big_df.set_index(big_df.columns[0])
     # 分类标签切片
     categories = [
         ("常用指标", "每股指标"),
@@ -160,7 +160,6 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
         final_df[item] = pd.to_numeric(final_df[item], errors="coerce")
 
     return final_df
-
 
 if __name__=='__main__':
     temp_path_abstract_sina=os.path.join(os.path.dirname(__file__),"abstract_sina.csv")

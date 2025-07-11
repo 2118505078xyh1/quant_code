@@ -112,7 +112,7 @@ def stock_financial_report_ths(code: str = "000063", sheet: str = "debt", indica
     temp_df = pd.DataFrame(table_data[1:], columns=table_data[0], index=df_index[1:])
     temp_df = temp_df.T.reset_index().rename(columns={"index": "报告期"})
     temp_df=temp_df.set_index("报告期").sort_index(ascending=True)
-    df = to_float(temp_df.columns, temp_df)
+    df = to_float(temp_df.columns.to_list(), temp_df)
     return df
 
 def stock_financial_abstract_ths(
@@ -136,8 +136,19 @@ def stock_financial_abstract_ths(
     url = f"https://basic.10jqka.com.cn/new/{code}/finance.html"
     r = requests.get(url, headers=headers)
     soup = BeautifulSoup(r.text, features="lxml")
-    data_text = soup.find(name="p", attrs={"id": "main"}).string
-    data_json = json.loads(data_text)
+    data_json=None
+    find_tag=soup.find(name="p", attrs={"id": "main"})
+    if find_tag:
+        data_text = find_tag.get_text() 
+        if data_text and data_text.strip():
+            data_json = json.loads(data_text)
+        else:
+            print("错误：找到了 <p id='main'> 标签，但其内容为空。")
+    else:
+        print("错误：在 HTML 中没有找到 <p id='main'> 标签。")
+
+    if not data_json:
+        raise ValueError('data_json是None')
     df_index = [
         item[0] if isinstance(item, list) else item for item in data_json["title"]
     ]

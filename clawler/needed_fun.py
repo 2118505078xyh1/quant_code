@@ -1,11 +1,12 @@
+from encodings.punycode import T
 import pandas as pd
 import requests
-from easy_stock import demjson_sina as demjson
 import time
 import random
 import os
+import datetime
 
-def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.DataFrame:
+def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.DataFrame:
     """
     获取新浪A股财务摘要，增加异常处理、重试机制、空响应保护
     :param code: 股票代码（6位）
@@ -63,8 +64,7 @@ def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.Da
         for key in key_list:
             temp_df = pd.DataFrame(data_json["result"]["data"]["report_list"][key]["data"])
             big_df = pd.concat([big_df, temp_df["item_value"]], axis=1, ignore_index=True)
-        big_df.index = big_df.iloc[:, 0]
-        big_df = big_df.iloc[:, 1:]
+        big_df = big_df.set_index(big_df.columns[0])
 
         # 分类标签切片
         categories = [
@@ -84,13 +84,11 @@ def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.Da
                 sub_df = big_df.loc[label:].iloc[1:]
             sub_df = sub_df.reset_index()
             sub_df.insert(0, "选项", label)
-            result_df_list.append(sub_df)
-
+            result_df_list.append(sub_df)    
         final_df = pd.concat(result_df_list, ignore_index=True)
         final_df.columns = ["选项", "指标"] + key_list
         for item in final_df.columns[2:]:
             final_df[item] = pd.to_numeric(final_df[item], errors="coerce")
-
         df = final_df.T
         df.columns = df.iloc[1, :].tolist()
         df = df.iloc[2:, ~df.columns.duplicated()]
@@ -102,7 +100,6 @@ def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.Da
         df = df.reset_index()
         df["code"] = code
         df["date"] = df['报告期']
-
         # 派生指标
         if "每股盈余公积金" in df.columns and "每股资本公积金" in df.columns:
             df["每股公积金"] = df["每股盈余公积金"] + df["每股资本公积金"]
@@ -114,7 +111,6 @@ def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.Da
         for col in percent_cols:
             if col in df.columns:
                 df[col] = (df[col] * 0.001).round(5)
-
         need_columns = [
             "date", "code", "营业总收入", "营业成本", "营业总收入增长率", "净利润", "归母净利润",
             "归属母公司净利润增长率", "股东权益合计(净资产)", "摊薄每股净资产_期末股数",
@@ -123,38 +119,146 @@ def get_deal_finance_a_sina(code: str = "600004", max_retries: int = 3) -> pd.Da
             "毛利率", "销售净利率", "净资产收益率(ROE)", "总资产报酬率(ROA)", "资产负债率"
         ]
         exist_columns = [col for col in need_columns if col in df.columns]
-
+        time.sleep( random.uniform(0.3, 1.0))
         return df[exist_columns]
-
     except Exception as e:
         print(f"❌ {code} 最终失败: {e}")
         return pd.DataFrame()  # 返回空表安全兜底
+
+def stock_data_em_needed(code: str, start_date: str = "20000101", end_date: str = ''):
+    """
+    一步获取A股历史行情数据，包含不复权和后复权两种价格，并计算流通股本。
+
+    :param code: 股票代码，如 "000001"
+    :param start_date: 开始日期，格式 "YYYYMMDD"
+    :param end_date: 结束日期，格式 "YYYYMMDD"，默认为今天
+    :return: pandas.DataFrame
+    """
+    from easy_stock.stock_a_em import stock_history_data_em
+    a=stock_history_data_em(code=code)
+    b=stock_history_data_em(code=code,adjust='hfq')
+    b=b[['open','close','high','low']]
+    b=b.rename(columns={
+        "open": 'hfq_open', 
+        "close": "hfq_close", 
+        "high": "hfq_high", 
+        "low": 'hfq_low'})
+    c=pd.concat([a,b,],axis=1)
+    c=c.loc[:,~c.columns.duplicated()]
+    c.drop_duplicates(subset=['date','open'],inplace=True)
+    c=c.dropna().reset_index(drop=True)
+    c['outstanding_market']=c["value"]/c["turnover"]
+    c['outstanding_shares']=c["volume"]/c["turnover"]
+    c['pre_close']=c['close'].shift(1)
+    c=c[[
+        "date", "code", "open", "close", "high", 
+        "low", 'pre_close','hfq_open', "hfq_close", "hfq_high",
+        'hfq_low', "volume", "value", 'turnover', 'amplitude',
+        'pct_change', 'chg', 'outstanding_shares', 'outstanding_market'
+    ]] # 19列
+    time.sleep(random.uniform(1, 8)) # 防止被封ip
+    return c
+
+def stock_data_sina_needed(code):
+    """
+    从新浪财经获取A股的历史行情数据
+
+    :param code: 股票代码（A股: '600519'）
+    :return: pandas.DataFrame 
+    包含[
+        "date", "code", "open", "close", "high", "low",
+        'pre_close','hfq_open', "hfq_close", "hfq_high", 'hfq_low', 
+        "volume", "value", 'turnover', 'amplitude', 'pct_change', 
+        'chg', 'outstanding_shares', 'outstanding_market'
+    ]
+    """
+    from easy_stock.stock_a_sina import stock_zh_a_daily
+    a=stock_zh_a_daily(code=code)
+    b=stock_zh_a_daily(code=code,adjust='hfq')
+    b=b[['open','close','high','low']]
+    b=b.rename(columns={
+        "open": 'hfq_open', 
+        "close": "hfq_close", 
+        "high": "hfq_high", 
+        "low": 'hfq_low'})
+    c=pd.concat([a,b,],axis=1)
+    c=c.loc[:,~c.columns.duplicated()]
+    c.drop_duplicates(subset=['date','open'],inplace=True)
+    c=c.dropna().reset_index()
+    c['outstanding_market']=c["value"]/c["turnover"]
+    c['pre_close']=c['close'].shift(1)
+    c['chg']=c['close']-c['pre_close']
+    c['pct_change']=c['chg']/c["pre_close"]
+    c['amplitude']=(c['high']-c['low'])/c["pre_close"]
+    c['outstanding_shares']=c['outstanding_share']
+    c=c[[
+        "date", "code", "open", "close", "high", 
+        "low", 'pre_close','hfq_open', "hfq_close", "hfq_high",
+        'hfq_low', "volume", "value", 'turnover', 'amplitude',
+        'pct_change', 'chg', 'outstanding_shares', 'outstanding_market'
+    ]] # 19列
+    time.sleep(random.uniform(0.1, 1)) # 防止被封ip
+    return c
+
+def stock_data_tx_needed(code:str,n:int):
+    """
+    从腾讯财经获取A股最近n年的历史行情数据
+
+    :param code: 股票代码（A股: '600519' ）
+    :param n: 最近n(n>=1,为整数)年,n最好<=6
+    :return: pandas.DataFrame 
+    包含[ "date", "code", "open", "close", "high",
+    "low",'pre_close','hfq_open', "hfq_close", "hfq_high",
+    'hfq_low', "volume", 'amplitude', 'pct_change', 'chg',]
+    """
+    from easy_stock.stock_a_tx import stock_tx_history_data
+    if n<1:raise ValueError('年数小于1,最近年数为整数,且大雨等于1年')
+    date_now_str = str(datetime.datetime.now().date())
+    end_date = date_now_str[0:4]+date_now_str[5:7]+date_now_str[8:10]
+    start_date =str(int(end_date[0:4])-n)+end_date[4:6]+str(int(end_date[6:])-1)
+    a=stock_tx_history_data(code,start_date,end_date,'','day',)
+    b=stock_tx_history_data(code,start_date,end_date,'hfq','day',)
+    b=b[['open','close','high','low']]
+    b=b.rename(columns={
+        "open": 'hfq_open', 
+        "close": "hfq_close", 
+        "high": "hfq_high", 
+        "low": 'hfq_low'})
+    c=pd.concat([a,b,],axis=1)
+    c=c.loc[:,~c.columns.duplicated()]
+    c.drop_duplicates(subset=['date','open'],inplace=True)
+    c['pre_close']=c['close'].shift(1)
+    c['chg']=c['close']-c['pre_close']
+    c['pct_change']=c['chg']/c["pre_close"]
+    c['amplitude']=(c['high']-c['low'])/c["pre_close"]
+    c=c[[
+        "date", "code", "open", "close", "high",
+        "low", 'pre_close', 'hfq_open', "hfq_close", "hfq_high", 
+        'hfq_low', "volume", 'amplitude', 'pct_change', 'chg',
+    ]] # 15列
+    return c.iloc[1:]
+
 if __name__=='__main__':
     temp_path_dealed_abstract_sina=os.path.join(os.path.dirname(__file__),"dealed_abstract_sina.csv")
-    temp_path_abstract_sina=os.path.join(os.path.dirname(__file__),"abstract_sina.csv")
-    temp_path_debt_sina=os.path.join(os.path.dirname(__file__),"debt_sina.csv")
-    temp_path_benefit_sina=os.path.join(os.path.dirname(__file__),"benefit_sina.csv")
-    temp_path_cash_sina=os.path.join(os.path.dirname(__file__),"cash_sina.csv")
+    temp_path_dealed_stock_em=os.path.join(os.path.dirname(__file__),"dealed_stock_em.csv")
 
     # 获取处理后财务摘要
-    dealed_abstract_df_sina = get_deal_finance_a_sina(code="600600")
-    dealed_abstract_df_sina.to_csv(temp_path_dealed_abstract_sina,encoding='utf-8-sig')
-    print(dealed_abstract_df_sina)
+    # dealed_abstract_df_sina = finance_data_sina_needed(code="600600")
+    # dealed_abstract_df_sina.to_csv(temp_path_dealed_abstract_sina,encoding='utf-8-sig')
+    # print(dealed_abstract_df_sina)
+    # 获取处理后股票日频数据
+    
+    c=stock_data_sina_needed("600651")
+    print(c)
+    c=stock_data_em_needed("600651")
+    print(c,c.iloc[:,5:])
+    c=stock_data_tx_needed("600651",2)
+    print(c)
+    # dealed_stock_df_em = stock_data_em_needed(code="600600")
+    # dealed_stock_df_em .to_csv(temp_path_dealed_abstract_sina,encoding='utf-8-sig')
+    # print( dealed_stock_df_em, )
 
-    # # 获取财务摘要（按报告期）
-    # financial_abstract_df_sina = stock_financial_abstract_sina(code="600600")
-    # financial_abstract_df_sina.to_csv(temp_path_abstract_sina,encoding='utf-8-sig')
-    # # 获取资产负债表（按报告期）
-    # financial_debt_df_sina=stock_financial_report_sina("600600",  "资产负债表")
-    # financial_debt_df_sina.to_csv(temp_path_debt_sina,encoding='utf-8-sig')
-    # # 获取利润表（按报告期）
-    # financial_benefit_df_sina=stock_financial_report_sina("600600",  "利润表")
-    # financial_benefit_df_sina.to_csv(temp_path_benefit_sina,encoding='utf-8-sig')
-    # # 获取现金流量表（按报告期）
-    # financial_cash_df_sina=stock_financial_report_sina("600600",  "现金流量表")
-    # financial_cash_df_sina.to_csv(temp_path_cash_sina,encoding='utf-8-sig')
-
-    time.sleep(10)
-    for path in [ temp_path_dealed_abstract_sina,temp_path_abstract_sina,temp_path_debt_sina,temp_path_benefit_sina, temp_path_cash_sina]:
+    time.sleep(5)
+    for path in [ temp_path_dealed_abstract_sina,temp_path_dealed_stock_em,]:
         if os.path.exists(path):
             os.remove(path)

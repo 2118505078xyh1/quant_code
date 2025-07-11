@@ -8,7 +8,8 @@ def index_to_txt(name_str,path):
     del index_global['代码'] 
     del index_global['名称'] 
     index_global.columns = ['date','open', 'close','high','low','vamplitude ',]
-    index_global.index = pd.to_datetime(index_global['date'],)
+    index_global['date']= pd.to_datetime(index_global['date'],)
+    index_global.set_index('date') 
     start_date=str(index_global.iloc[0]['date']).replace('-','')
     end_date=str(index_global.iloc[-1]['date']).replace('-','')
     name_str=name_str.replace('/','-')
@@ -21,7 +22,8 @@ def stock_zh_to_txt(str_stock):
     stock_zh_df =stock_zh_df .iloc[:, :8]  
     #stock_zh_df.columns = ['vamplitude ',]
     stock_zh_df.rename(columns={'日期': 'date', '股票代码': 'code','开盘':'open','收盘':'close',"最高":'high',"最低":'low','成交量': 'volume', '成交额': 'amount',}, inplace=True)
-    stock_zh_df.index = pd.to_datetime(stock_zh_df ['date'],)
+    stock_zh_df['date'] = pd.to_datetime(stock_zh_df ['date'],)
+    stock_zh_df.set_index('date') 
     stock_zh_df.to_csv(f'<data_root>/股票/{str_stock}.csv', index=False)
 
 

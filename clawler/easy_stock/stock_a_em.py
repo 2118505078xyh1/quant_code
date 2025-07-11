@@ -1,15 +1,13 @@
 # 获取股票etf历史数据  同花顺-A股/ETF历史行情数据  date,code,open,close,high,low,volume,value,turnover,amplitude,pct_change,chg
-
-from pyexpat import errors
-from cycler import concat
+import random
 import requests
 import pandas as pd
-from datetime import datetime
-import json
-import os
+import datetime
 import time
+import os
+import io
 
-def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str = None,period: str = 'day', adjust: str = ''):
+def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str = '',period: str = 'day', adjust: str = ''):
     """
     获取东方财富历史数据
 
@@ -21,16 +19,17 @@ def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str
     :return: pandas.DataFrame
     """
     # 自动补全证券所代码
-    period_dir={'day':101,'week':102,'month':103,'1min':1,'5min':5,'15min':15,'30min':30,'60min':60} # 101=日线,102=周线,103=月线,5=5分钟线
-    period=period_dir.get(period,101)
-    adjust_dir={'':0,'qfq':1,'hfq':2} # 0=不复权，1=前复权，2=后复权
-    adjust=adjust_dir.get(adjust,0)
+    period_dir={'day':'101','week':'102','month':'103','1min':'1','5min':'5','15min':'15','30min':'30','60min':'60'} # 101=日线,102=周线,103=月线,5=5分钟线
+    period=period_dir.get(period,'101')
+    adjust_dir={'':'0','qfq':1,'hfq':'2'} # 0=不复权，1=前复权，2=后复权
+    adjust=adjust_dir.get(adjust,'0')
     if len(code)==6:
         if code.startswith("6") or code.startswith("5") or  code.startswith("9") or  code.startswith("7"):
             market = "1"
         elif code.startswith("0") or code.startswith("3") or code.startswith("1")  or code.startswith("4") or code.startswith("8") or code.startswith("2") : 
             market = "0"
-    else:print('代码错误')
+        else:raise ValueError('代码错误,不是0-9开头')
+    else:raise ValueError('代码错误,长度不是六位')
     secid = f"{market}.{code}"
     # 0	深圳证券交易所	0.000001	深市股票，如 平安银行 主板00,创业板30开头,深B以2开头 ,深市etf159 lof160-169 北交所4,8,920开头 
     # 1	上海证券交易所	1.600000	沪市股票，如 浦发银行 主板60,7,科创板68开头,沪B以9开头 ,沪市etf51 lof50
@@ -42,7 +41,7 @@ def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str
     # 139	债券	139.113011	可转债、公司债
     # 140	可转债（债转股）	140.110030	如 债券代码以 110、113 开头
     if not end_date:
-        end_date = datetime.now().strftime("%Y%m%d")
+        end_date = datetime.datetime.now().strftime("%Y%m%d")
     url = (
         "https://push2his.eastmoney.com/api/qt/stock/kline/get"
         f"?secid={secid}"
@@ -53,8 +52,16 @@ def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str
         f"&beg={start_date}&end={end_date}"
     )
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/114.0.0.0 Safari/537.36"
+        ),
+        "Referer": "https://data.eastmoney.com/",
+        "Accept": "*/*",
+        "X-Requested-With": "XMLHttpRequest"
     }
+
     response = requests.get(url, headers=headers)
     if response.status_code == 200:
         data = response.json()
@@ -62,7 +69,7 @@ def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str
             print("数据获取失败")
             return pd.DataFrame()
     else:
-        print("请求失败:", response.status_code)
+        raise ConnectionError("请求失败:", response.status_code)
     # 字符串格式为：'2023-01-03,13.08,13.08,12.88,13.04,20661124,269118497.00,1.53,1.19,1.77,12.87,13.10'
     raw_data = data['data']['klines']
 
@@ -93,13 +100,16 @@ def stock_history_data_em(code: str, start_date: str = "20000101", end_date: str
     # 转换为数字类型
     for col in df1.columns:
         df1[col] = pd.to_numeric(df1[col], errors='coerce')
+    for x in ['turnover','amplitude','pct_change']:
+        df1[x]/=100
+    df1['volume']*=100
     df1['code'] = code
     df1=df1.reset_index()
     df1=df1[["date","code", "open", "close", "high", "low", "volume", "value", "turnover", "amplitude", "pct_change", "chg", ]]
     df2=df.iloc[:,10:]
-    if (code.startswith("1") or code.startswith("5")) and end_date==datetime.now().strftime("%Y%m%d"):
+    if (code.startswith("1") or code.startswith("5")) and end_date==datetime.datetime.now().strftime("%Y%m%d"):
         valuation=df2.iloc[-1,-2] # 实时估值
-        print(valuation)
+        print(f'实时估值{valuation}')
     return df1
 
 def etf_history(fund_code: str, page: int = 1):
@@ -118,28 +128,42 @@ def etf_history(fund_code: str, page: int = 1):
     table = soup.find("table")
     if table is None:
         return pd.DataFrame()    
-    df = pd.read_html(str(table))[0]
+    df = pd.read_html(io.StringIO(str(table)))[0]
     df = df.rename(columns=lambda x: x.strip())
     return df
 
+def stock_data_em_needed(code: str, start_date: str = "20000101", end_date: str = ''):
+    """
+    一步获取A股历史行情数据，包含不复权和后复权两种价格，并计算流通股本。
 
-
-def stock_history_data_bymyself(code: str,start_date: str = "20000101", end_date: str = None):
-    if not end_date:
-        end_date = datetime.now().strftime("%Y%m%d")
-    df1=stock_history_data_em(code,start_date=start_date,end_date=end_date,period='day', adjust='')
-    df2=stock_history_data_em(code,start_date=start_date,end_date=end_date,period='day', adjust='hfq')
-    df1=df1[["date","code", "open", "close", "high", "low", "volume", "value",'turnover','amplitude','pct_change','chg']]
-    df2=df2[["date","code", "open", "close", "high", "low", "volume", "value",]]
-
-    df2=df2.rename(columns={"open":'hfq_open', "close":"hfq_close", "high":"hfq_high", "low":'hfq_low',})
-    df=pd.concat(objs=[df1,df2,],axis=1,)
-    #df=df.drop_duplicates(keep='last',subset=["date","code", ])#去除重复行
-    df=df.loc[:,~df.columns.duplicated()]#除重复列
-    df=df[["date","code","open","close","high","low",'hfq_open',"hfq_close","hfq_high",'hfq_low',"volume","value",'turnover','amplitude','pct_change','chg',]]
-    return df
-
-
+    :param code: 股票代码，如 "000001"
+    :param start_date: 开始日期，格式 "YYYYMMDD"
+    :param end_date: 结束日期，格式 "YYYYMMDD"，默认为今天
+    :return: pandas.DataFrame
+    """
+    a=stock_history_data_em(code=code)
+    b=stock_history_data_em(code=code,adjust='hfq')
+    b=b[['open','close','high','low']]
+    b=b.rename(columns={
+        "open": 'hfq_open', 
+        "close": "hfq_close", 
+        "high": "hfq_high", 
+        "low": 'hfq_low'})
+    c=pd.concat([a,b,],axis=1)
+    c=c.loc[:,~c.columns.duplicated()]
+    c.drop_duplicates(subset=['date','open'],inplace=True)
+    c=c.dropna().reset_index(drop=True)
+    c['outstanding_market']=c["value"]/c["turnover"]
+    c['outstanding_shares']=c["volume"]/c["turnover"]
+    c['pre_close']=c['close'].shift(1)
+    c=c[[
+        "date", "code", "open", "close", "high", 
+        "low", 'pre_close','hfq_open', "hfq_close", "hfq_high",
+        'hfq_low', "volume", "value", 'turnover', 'amplitude',
+        'pct_change', 'chg', 'outstanding_shares', 'outstanding_market'
+    ]] # 19列
+    time.sleep(random.uniform(0.1, 5)) # 防止被封ip
+    return c
 
 # amplitude/振幅=(high-low)pre_close
 # change/chg/涨跌额=close-pre_close
@@ -147,19 +171,19 @@ def stock_history_data_bymyself(code: str,start_date: str = "20000101", end_date
 # turnover/换手率=成交量/流通股本(outstanding_share)
 if __name__=='__main__':
     temp_path_stock_history_em=os.path.join(os.path.dirname(__file__),"stock_history_em.csv")
-    temp_path_stock_history_bm=os.path.join(os.path.dirname(__file__),"stock_history_bm.csv")
+    temp_path_stock_history_needed=os.path.join(os.path.dirname(__file__),"stock_history_needed.csv")
     # 东方财富
-    stock_history_data_em_df = stock_history_data_em("300750",start_date="",period='day', adjust='hfq') #159915 510050  002884 300750
-    print(stock_history_data_em_df)
-    stock_history_data_em_df.to_csv(temp_path_stock_history_em, encoding="utf-8-sig")
-    # # 示例调用2
+    # stock_history_data_em_df = stock_history_data_em("300750",start_date="",period='day', adjust='hfq') #159915 510050  002884 300750
+    # print(stock_history_data_em_df)
+    # stock_history_data_em_df.to_csv(temp_path_stock_history_em, encoding="utf-8-sig")
+    # # # 示例调用2
     # df =etf_history("159915", page=1)
     # print(df.head())
 
-    # bymyself
-    stock_history_data_bm_df = stock_history_data_bymyself("300750",start_date="",) #159915 510050  002884 300750
-    print(stock_history_data_bm_df)
-    stock_history_data_bm_df.to_csv(temp_path_stock_history_bm, encoding="utf-8-sig")
+    # 自定义
+    stock_history_data_needed_df = stock_data_em_needed("300750",) #159915 510050  002884 300750
+    print(stock_history_data_needed_df)
+    stock_history_data_needed_df.to_csv(temp_path_stock_history_needed, encoding="utf-8-sig")
   
     # akshare对比
     # import akshare as ak
@@ -169,7 +193,7 @@ if __name__=='__main__':
     #                                                     '换手率':'turnover'})
     # print(stock_zh_a_hist_em_df)
 
-    time.sleep(30)
-    for path in [temp_path_stock_history_em,temp_path_stock_history_bm]:
+    time.sleep(10)
+    for path in [temp_path_stock_history_em,temp_path_stock_history_needed]:
         if os.path.exists(path):
             os.remove(path)

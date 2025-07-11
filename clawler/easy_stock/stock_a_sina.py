@@ -2,13 +2,20 @@
 import py_mini_racer
 import pandas as pd
 import requests
-import demjson_sina as demjson
+import sys
+import os
+import json
+import codecs
+import time
+import random
+
+sys.path.append(os.path.dirname(__file__))
 import JavaScript_sina 
 hk_js_decode=JavaScript_sina.hk_js_decode
 # zh-sina-a
 zh_sina_a_stock_url = ("http://vip.stock.finance.sina.com.cn/quotes_service/api/" 
                        "json_v2.php/Market_Center.getHQNodeData")
-zh_sina_a_stock_payload = {
+zh_sina_a_stock_params = {
     "page": "1",
     "num": "80",
     "sort": "symbol",
@@ -78,7 +85,8 @@ def stock_zh_a_daily(code: str = "603843",start_date: str = "19900101", end_date
     data_df.drop(columns=["prevclose", "postVol", "postAmt",'amount'], errors="ignore", inplace=True)
     # -------- 获取流通股本 --------
     res = requests.get(zh_sina_a_stock_outstanding_share_url.format(symbol, symbol))
-    json_data = demjson.decode(res.text[res.text.find("["): res.text.rfind("]") + 1])
+    r_str= codecs.decode(res.text, 'unicode_escape')
+    json_data=json.loads(r_str[r_str.find('['):r_str.rfind("]")+1])
     share_df = pd.DataFrame(json_data,)
     share_df.columns=["date", "outstanding_share"]
     share_df["date"] = pd.to_datetime(share_df["date"], errors="coerce")
@@ -112,22 +120,66 @@ def stock_zh_a_daily(code: str = "603843",start_date: str = "19900101", end_date
         temp_df.drop(columns=[f"{adjust}_factor"], inplace=True)
     # -------- 公共收尾处理 --------
     temp_df = temp_df.sort_index()
-    start_date = pd.to_datetime(start_date)
-    end_date = pd.to_datetime(end_date)
-    temp_df = temp_df.loc[start_date:end_date]
+    start_date_ts = pd.to_datetime(start_date)
+    end_date_ts = pd.to_datetime(end_date)
+    temp_df = temp_df.loc[start_date_ts:end_date_ts]
     temp_df.drop_duplicates(subset=["open", "high", "low", "close", "volume", "value"], inplace=True)
     temp_df[["open", "high", "low", "close"]] = temp_df[["open", "high", "low", "close"]].round(2)
     temp_df=temp_df.dropna().reset_index()
     temp_df["date"] = pd.to_datetime(temp_df["date"], errors="coerce").dt.date
     return temp_df
 
+def stock_data_sina_needed(code):
+    """
+    从新浪财经获取A股的历史行情数据
+
+    :param code: 股票代码（A股: '600519'）
+    :return: pandas.DataFrame 
+    包含[
+        "date", "code", "open", "close", "high", "low",
+        'pre_close','hfq_open', "hfq_close", "hfq_high", 'hfq_low', 
+        "volume", "value", 'turnover', 'amplitude', 'pct_change', 
+        'chg', 'outstanding_shares', 'outstanding_market'
+    ]
+    """
+    a=stock_zh_a_daily(code=code)
+    b=stock_zh_a_daily(code=code,adjust='hfq')
+    b=b[['open','close','high','low']]
+    b=b.rename(columns={
+        "open": 'hfq_open', 
+        "close": "hfq_close", 
+        "high": "hfq_high", 
+        "low": 'hfq_low'})
+    c=pd.concat([a,b,],axis=1)
+    c=c.loc[:,~c.columns.duplicated()]
+    c.drop_duplicates(subset=['date','open'],inplace=True)
+    c=c.dropna().reset_index()
+    c['outstanding_market']=c["value"]/c["turnover"]
+    c['pre_close']=c['close'].shift(1)
+    c['chg']=c['close']-c['pre_close']
+    c['pct_change']=c['chg']/c["pre_close"]
+    c['amplitude']=(c['high']-c['low'])/c["pre_close"]
+    c['outstanding_shares']=c['outstanding_share']
+    c=c[[
+        "date", "code", "open", "close", "high", 
+        "low", 'pre_close','hfq_open', "hfq_close", "hfq_high",
+        'hfq_low', "volume", "value", 'turnover', 'amplitude',
+        'pct_change', 'chg', 'outstanding_shares', 'outstanding_market'
+    ]] # 19列
+    time.sleep(random.uniform(0.1, 1)) # 防止被封ip
+    return c
+
 if __name__ == "__main__":
-    stock_zh_a_daily_df_hfq = stock_zh_a_daily(code="000001", start_date="19900101",end_date="20260701",adjust="qfq",)#000001/300100/600050
-    print(stock_zh_a_daily_df_hfq)
+    # 自定义
+    stock_zh_a_daily_df_needed=stock_data_sina_needed(code="600651")
+    print(stock_zh_a_daily_df_needed)
+
+    # stock_zh_a_daily_df_hfq = stock_zh_a_daily(code="000001", start_date="19900101",end_date="20260701",adjust="qfq",)#000001/300100/600050
+    # print(stock_zh_a_daily_df_hfq)
 
     # stock_zh_a_daily_df= stock_zh_a_daily(code="000001", start_date="19900101", end_date="20260701",)
     # print(stock_zh_a_daily_df)
-  
+
     # stock_zh_a_daily_df_qfq = stock_zh_a_daily(code="000001", start_date="19900101", end_date="20260701",adjust="qfq",)
     # print(stock_zh_a_daily_df_qfq)
 
@@ -138,9 +190,9 @@ if __name__ == "__main__":
     # print(hfq_factor_df)
 
     # akshare对比
-    import akshare as ak
-    stock_zh_a_hist_sina_df = ak.stock_zh_a_daily(symbol="sz000001", start_date="19900611", end_date="20301027", adjust="hfq") # 新浪
-    # stock_zh_a_hist_sina_df = ak.stock_zh_a_daily(symbol="sz000001", adjust="hfq-factor")
-    stock_zh_a_hist_sina_df=stock_zh_a_hist_sina_df.rename(columns={'amount':'value',})
-    stock_zh_a_hist_sina_df=stock_zh_a_hist_sina_df[['date', 'open', 'close', 'high', 'low','volume','value','outstanding_share','turnover']] # 改变顺序
-    print(stock_zh_a_hist_sina_df)
+    # import akshare as ak
+    # stock_zh_a_hist_sina_df = ak.stock_zh_a_daily(symbol="sz000001", start_date="19900611", end_date="20301027", adjust="hfq") # 新浪
+    # # stock_zh_a_hist_sina_df = ak.stock_zh_a_daily(symbol="sz000001", adjust="hfq-factor")
+    # stock_zh_a_hist_sina_df=stock_zh_a_hist_sina_df.rename(columns={'amount':'value',})
+    # stock_zh_a_hist_sina_df=stock_zh_a_hist_sina_df[['date', 'open', 'close', 'high', 'low','volume','value','outstanding_share','turnover']] # 改变顺序
+    # print(stock_zh_a_hist_sina_df)

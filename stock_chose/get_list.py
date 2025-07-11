@@ -18,6 +18,7 @@ industry_df = ak.stock_board_industry_summary_ths()
 industry_df=industry_df.sort_values(by='总成交额',ascending=False).reset_index(drop=True)
 industry_df.to_csv(path_2, index=False)
 print(industry_df)
+#各指数pe,pb
 # stock_market_pe_lg_df = ak.stock_market_pe_lg(symbol="上证")#symbol="上证"; choice of {"上证", "深证", "创业板", "科创版"}
 # print(stock_market_pe_lg_df.iloc[-1])
 # stock_market_pb_lg_df = ak.stock_market_pb_lg(symbol="上证")
@@ -33,10 +34,12 @@ print(industry_df)
 # print(stock_index_pb_lg_df)
 
 
+
+
 # 财报摘要
-path_2=f'<data_root>/stock_chose/stock_financial_abstract_quarter.csv'
-stock_financial_abstract_ths_df = ak.stock_financial_abstract_ths(symbol="001231", indicator="按单季度") # "按单季度"
-stock_financial_abstract_ths_df.to_csv(path_2, index=False)
+# path_2=f'<data_root>/stock_chose/stock_financial_abstract_quarter.csv'
+# stock_financial_abstract_ths_df = ak.stock_financial_abstract_ths(symbol="001231", indicator="按单季度") # "按单季度"
+# stock_financial_abstract_ths_df.to_csv(path_2, index=False)
 # stock_financial_abstract_ths_df=pd.read_csv('<data_root>/stock_gain/stock_financial_abstract_ths_df2.csv')
 # print(stock_financial_abstract_ths_df['净资产收益率'],stock_financial_abstract_ths_df['净资产收益率'][0],stock_financial_abstract_ths_df['净资产收益率'][0]=='False',
 #       type(stock_financial_abstract_ths_df['净资产收益率'][4]))

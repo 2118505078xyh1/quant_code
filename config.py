@@ -1,6 +1,9 @@
 # config.py
 
 # 默认图表参数
+from test import DATA_ROOT
+
+
 DEFAULT_CHART_PARAMS = {
     'sma_periods': [1, 5, 20],
     'boll_period': 20,
