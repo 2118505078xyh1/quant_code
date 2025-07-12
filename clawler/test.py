@@ -1,8 +1,8 @@
 import os
 import pandas as pd
 
-dirname2=os.path.dirname(os.path.dirname(__file__))
-data_root =os.path.join(dirname2,'data\\stocks_data') 
+from path_local import stocks_data_path
+data_root=stocks_data_path
 import pyarrow.dataset as ds
 dataset = ds.dataset(data_root, format="parquet", partitioning="hive")
 df_codes1 = pd.read_parquet( data_root, engine='pyarrow')

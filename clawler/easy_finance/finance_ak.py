@@ -123,34 +123,21 @@ if __name__=='__main__':
     temp_path2=os.path.join(os.path.dirname(__file__),"abstract_sina.csv")
 
     code="000063"
-    code_list=[]
-    for i in range(3):
-        code_list.append(code)
 
-    t3=time.time()
-    try:
-        for x in code_list:
-            stock_abstract_sina_df = get_deal_finance_a_sina(code)
-    except Exception as e:
-        print(f"读取本地股票列表失败: {e}")
-    t4=time.time()
+    stock_abstract_sina_df = get_deal_finance_a_sina(code)
     stock_abstract_sina_df.to_csv(temp_path2, encoding="utf-8-sig")
-    print(f'新浪用时{(t4-t3):.3f}s')
+    print(stock_abstract_sina_df)
 
-    t1=time.time()
-    try:
-        for x in code_list:
-            stock_abstract_ths_df = get_deal_finance_a_ths(code)
-    except Exception as e:
-        print(f"读取本地股票列表失败: {e}")
-    t2=time.time()
+    stock_abstract_ths_df = get_deal_finance_a_ths(code)
     stock_abstract_ths_df.to_csv(temp_path1, encoding="utf-8-sig")
-    print(f'同花顺用时{(t2-t1):.3f}s')
+    print(stock_abstract_ths_df)
 
     # stock_financial_analysis_indicator_df = ak.stock_financial_analysis_indicator( symbol="600519", start_year="2019" ) # 新浪
     # print(stock_financial_analysis_indicator_df)
 
     time.sleep(10)
-    os.remove(temp_path1)
-    os.remove(temp_path2)
+    for path in [temp_path1,temp_path2,]:
+        if os.path.exists(path):
+            os.remove(path)
+          
 

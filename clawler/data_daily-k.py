@@ -29,7 +29,7 @@ def worker(code, output_dir):
         time.sleep(random.uniform(3,7))
         os.makedirs(output_dir, exist_ok=True)
         from needed_fun import stock_data_em_needed,stock_data_sina_needed,stock_data_tx_needed
-        df = stock_data_sina_needed(code)
+        df = stock_data_em_needed(code)
         if not df.empty:
             file_path = os.path.join(output_dir, f"{code}.parquet")
             df.to_parquet(file_path, index=False)
@@ -81,9 +81,7 @@ def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
 
-    
-    project_path = 'D:\\code\\quant'
-    sys.path.append(project_path)
+    from path_local import code_path,stocks_data_path
+    sys.path.append(code_path)
     from stock_chose.get_code import get_code_csv, get_need_codes
-    out_path=os.path.join(project_path,'data\\stocks_data')
-    run_fetch_financial_data(output_dir=out_path, max_workers=30)
+    run_fetch_financial_data(output_dir=stocks_data_path, max_workers=30)

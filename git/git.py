@@ -1,8 +1,22 @@
 # 正常提交和推送代码
 """
-git rm -r --cached .
+git rm --cached data/quant_data.duckdb
+
+echo "data/quant_data.duckdb" >> .gitignore
+
+git filter-repo --path data/quant_data.duckdb --invert-paths
 git add .gitignore
 git add .
+
+git add clawler
+git add core
+git add draw
+git add factor_calculation
+git add git
+git add stock_chose
+git add stock_gain
+git add ui
+
 
 git commit -m "✨ 更新项目代码（不包含忽略文件）"
 git push origin main

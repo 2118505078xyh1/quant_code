@@ -51,6 +51,7 @@ async def fetch_and_save_all(codes, output_dir, max_workers=10):
 
 async def run_batches(codes, output_dir, max_workers=30, batch_size=200):
     total = len(codes)
+    print(codes[0:20])
     batches = [codes[i:i + batch_size] for i in range(0, total, batch_size)]
     for i, batch in enumerate(batches, 1):
         print(f"\n🚀 第 {i}/{len(batches)} 批，{len(batch)} 只股票")
@@ -80,12 +81,8 @@ def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
 
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
-    
 
-    project_path = 'D:\\code\\quant'
-    sys.path.append(project_path)
-
+    from path_local import code_path,stocks_data_finance_path
+    sys.path.append(code_path)
     from stock_chose.get_code_finance import get_code_csv, get_need_codes
-    out_path=os.path.join(project_path,'data\\stocks_data_finance')
-
-    run_fetch_financial_data(output_dir=out_path, max_workers=30)
+    run_fetch_financial_data(output_dir=stocks_data_finance_path, max_workers=30)
