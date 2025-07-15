@@ -170,15 +170,17 @@ if __name__=='__main__':
     # 获取财务摘要（按报告期）
     financial_abstract_df_sina = stock_financial_abstract_sina(code="600600")
     financial_abstract_df_sina.to_csv(temp_path_abstract_sina,encoding='utf-8-sig')
-    # 获取资产负债表（按报告期）
-    financial_debt_df_sina=stock_financial_report_sina("600600",  "资产负债表")
-    financial_debt_df_sina.to_csv(temp_path_debt_sina,encoding='utf-8-sig')
-    # 获取利润表（按报告期）
-    financial_benefit_df_sina=stock_financial_report_sina("600600",  "利润表")
-    financial_benefit_df_sina.to_csv(temp_path_benefit_sina,encoding='utf-8-sig')
-    # 获取现金流量表（按报告期）
-    financial_cash_df_sina=stock_financial_report_sina("600600",  "现金流量表")
-    financial_cash_df_sina.to_csv(temp_path_cash_sina,encoding='utf-8-sig')
+    print(financial_abstract_df_sina.columns)
+    # # 获取资产负债表（按报告期）
+    # financial_debt_df_sina=stock_financial_report_sina("600600",  "资产负债表")
+    # financial_debt_df_sina.to_csv(temp_path_debt_sina,encoding='utf-8-sig')
+    # print(financial_debt_df_sina)
+    # # 获取利润表（按报告期）
+    # financial_benefit_df_sina=stock_financial_report_sina("600600",  "利润表")
+    # financial_benefit_df_sina.to_csv(temp_path_benefit_sina,encoding='utf-8-sig')
+    # # 获取现金流量表（按报告期）
+    # financial_cash_df_sina=stock_financial_report_sina("600600",  "现金流量表")
+    # financial_cash_df_sina.to_csv(temp_path_cash_sina,encoding='utf-8-sig')
 
     time.sleep(10)
     for path in [temp_path_abstract_sina,temp_path_debt_sina,temp_path_benefit_sina, temp_path_cash_sina]:

@@ -42,21 +42,15 @@ con = duckdb.connect(database_path) # 建议用 .duckdb 文件，方便持久化
 
 
 table_name1='stocks_data'
-# con.execute(f'DROP TABLE IF EXISTS {stocks_name1};')# 删除表（如果存在）
+# con.execute(f'DROP TABLE IF EXISTS {table_name1};')# 删除表（如果存在）
 con.execute(f"""
 CREATE TABLE IF NOT EXISTS {table_name1} (
-    date DATE,code VARCHAR,open FLOAT,close FLOAT,high FLOAT,
-    low FLOAT,pre_close FLOAT,hfq_open FLOAT,hfq_close FLOAT,hfq_high FLOAT,
-    hfq_low FLOAT,volume FLOAT,value FLOAT,turnover FLOAT,amplitude FLOAT,
-    pct_change FLOAT,chg FLOAT,outstanding_shares FLOAT,outstanding_market FLOAT,
+    date DATE,code VARCHAR,open FLOAT,close FLOAT,high FLOAT,low FLOAT,
+    hfq_open FLOAT,hfq_close FLOAT,hfq_high FLOAT, hfq_low FLOAT,volume FLOAT,value FLOAT,
+    turnover FLOAT,outstanding_shares FLOAT,outstanding_market FLOAT,
     );
-""")# 创建表（如果不存在）
-# [
-#         "date", "code", "open", "close", "high", "low", 
-#         'hfq_open', "hfq_close", "hfq_high", 'hfq_low', 
-#         "volume", "value", 'turnover', 'amplitude', 'pct_change', 'chg',
-#         'outstanding_shares', 'outstanding_market'
-#     ]
+""")# 创建表（如果不存在）15列
+
 import os
 import pyarrow.dataset as ds
 from path_local import stocks_data_path
@@ -99,8 +93,11 @@ df= con.execute(f"SELECT DISTINCT code FROM {table_name1} WHERE date= DATE '2025
 a=df['code'].to_numpy()
 print(df,len(a),len(list(set(a))))
 # df= con.execute(f"SELECT * FROM {table_name1} WHERE code='600651';").fetch_df()
-
 # print(df.tail())
+# df= con.execute(f"SELECT * FROM {table_name1} ;").fetch_df()
+# print(df)
+
+
 table_name2='stocks_data_finance'
 # con.execute(f'DROP TABLE IF EXISTS {stocks_name2};')# 删除表（如果存在）
 con.execute(f"""
@@ -162,7 +159,8 @@ con.execute(f"""
 # query = "SELECT column_name, data_type FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name = ?" # 参数占位符（? 或 :name）只能用来替代“值”(日期,数字,字符串)
 # df_info = con.execute(query, [stocks_name2]).fetchdf()
 # print(df_info)
-# df_info_describe = con.execute(f"DESCRIBE {stocks_name2}").fetchdf()
+# df_info_describe = con.execute(f"DESCRIBE {table_name2}").fetchdf()
 # print(df_info_describe)
-
+# df= con.execute(f"SELECT * FROM {table_name2} ;").fetch_df()
+# print(df)
 print('更新完成')

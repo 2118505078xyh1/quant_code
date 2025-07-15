@@ -1,11 +1,13 @@
 import duckdb
 import pandas as pd
 import os
-import datetime
+import sys
+dir=os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(dir))
 from path_local import stocks_database_path,stocks_data_path
-
+import datetime
 today_date=datetime.datetime.now().strftime("%Y-%m-%d")
-today_date='2025-07-11'
+today_date='2025-07-14'
 
 #数据库duckdb
 def get_code_duckdb(table_name:str)-> list[str]:

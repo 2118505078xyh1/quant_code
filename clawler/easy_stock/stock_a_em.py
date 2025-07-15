@@ -16,20 +16,26 @@ def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str
     :param end_date: 结束日期，默认今天
     :param period: K线类型（周期）'day':101,'week':102,'month':103,'5min':5,1,15,30,60
     :param adjust: 复权方式,'bfq','qfq','hfq'
-    :return: pandas.DataFrame
+    :return: pandas.DataFrame 包含12列
+    [
+    "date", "code", "open", "close", "high", "low",
+    "volume", "value", "turnover", "amplitude", "pct_change", "chg", 
+    ]
     """
     # 自动补全证券所代码
     period_dir={'day':'101','week':'102','month':'103','1min':'1','5min':'5','15min':'15','30min':'30','60min':'60'} # 101=日线,102=周线,103=月线,5=5分钟线
     period=period_dir.get(period,'101')
     adjust_dir={'':'0','qfq':1,'hfq':'2'} # 0=不复权，1=前复权，2=后复权
     adjust=adjust_dir.get(adjust,'0')
-    if len(code)==6:
-        if code.startswith("6") or code.startswith("5") or  code.startswith("9") or  code.startswith("7"):
+    if len(code)==6 and code.isdigit():
+        if code.startswith(("6","5","9","7")):
             market = "1"
-        elif code.startswith("0") or code.startswith("3") or code.startswith("1")  or code.startswith("4") or code.startswith("8") or code.startswith("2") : 
+        elif code.startswith(("0","3","1","4","8","2")) : 
             market = "0"
-        else:raise ValueError('代码错误,不是0-9开头')
-    else:raise ValueError('代码错误,长度不是六位')
+        else:
+            raise ValueError('代码错误,不是0-9开头')
+    else:
+        raise ValueError('代码错误,长度不是6位')
     secid = f"{market}.{code}"
     # 0	深圳证券交易所	0.000001	深市股票，如 平安银行 主板00,创业板30开头,深B以2开头 ,深市etf159 lof160-169 北交所4,8,920开头 
     # 1	上海证券交易所	1.600000	沪市股票，如 浦发银行 主板60,7,科创板68开头,沪B以9开头 ,沪市etf51 lof50
@@ -66,13 +72,11 @@ def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str
     if response.status_code == 200:
         data = response.json()
         if not data or 'data' not in data or 'klines' not in data['data']:
-            print("数据获取失败")
-            return pd.DataFrame()
+            raise ValueError("数据获取失败")
     else:
-        raise ConnectionError("请求失败:", response.status_code)
+        raise ConnectionError("请网络连接失败:", response.status_code)
     # 字符串格式为：'2023-01-03,13.08,13.08,12.88,13.04,20661124,269118497.00,1.53,1.19,1.77,12.87,13.10'
     raw_data = data['data']['klines']
-
     # [0]          日期                  2025-07-02
     # [1]          开盘价                12.31
     # [2]          收盘价                12.32
@@ -84,27 +88,27 @@ def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str
     # [8]          涨跌幅（%）           0.16
     # [9]          涨跌额（元）          0.02
     # [10]         换手率（%）           0.62
-    # [11]         市盈率（静）          0     ← 某些数据可能无值
+    # [11]         市盈率（静）          0     数据无值
     # [12]         市盈率（动）          0
     # [13]         市净率                0
     # [14]         市值（亿）            0.00 实时估值etf
     # [15]         流通市值（亿）        0
     df = pd.DataFrame([x.split(',') for x in raw_data],)
     df1=df.iloc[:,0:11].copy()
+    if df1.empty:
+        return df1
     df1.columns=["date", "open", "close", "high", "low", "volume", "value", "amplitude", "pct_change", "chg", "turnover", ]
     # columns = ["date", "open", "close", "high", "low",
     # "volume", "value", "amplitude", "pct_change", "chg",
     # "turnover",'未知参数','zero1','zero2','实时估值','zero3']
     df1["date"] = pd.to_datetime(df1["date"])
-    df1.set_index("date", inplace=True)
-    # 转换为数字类型
-    for col in df1.columns:
+    num_columns=["open", "close", "high", "low", "volume", "value", "amplitude", "pct_change", "chg", "turnover", ]
+    for col in num_columns:
         df1[col] = pd.to_numeric(df1[col], errors='coerce')
     for x in ['turnover','amplitude','pct_change']:
         df1[x]/=100
     df1['volume']*=100
     df1['code'] = code
-    df1=df1.reset_index()
     df1=df1[["date","code", "open", "close", "high", "low", "volume", "value", "turnover", "amplitude", "pct_change", "chg", ]]
     df2=df.iloc[:,10:]
     if (code.startswith("1") or code.startswith("5")) and end_date==datetime.datetime.now().strftime("%Y%m%d"):
@@ -132,37 +136,44 @@ def etf_history(fund_code: str, page: int = 1):
     df = df.rename(columns=lambda x: x.strip())
     return df
 
-def stock_data_em_needed(code: str, start_date: str = "20000101", end_date: str = ''):
+def stock_data_em_needed(code: str, n:int=-1):
     """
     一步获取A股历史行情数据，包含不复权和后复权两种价格，并计算流通股本。
 
     :param code: 股票代码，如 "000001"
-    :param start_date: 开始日期，格式 "YYYYMMDD"
-    :param end_date: 结束日期，格式 "YYYYMMDD"，默认为今天
-    :return: pandas.DataFrame
+    :param n: 最近n年数据,n默认=-1,表示全部历史数据
+    :return: pandas.DataFrame 包含15列,
+    [
+        "date", "code", "open", "close", "high", "low",
+        'hfq_open', "hfq_close", "hfq_high", 'hfq_low', "volume", "value", 
+        'turnover', 'outstanding_shares', 'outstanding_market'
+    ]
     """
-    a=stock_history_data_em(code=code)
-    b=stock_history_data_em(code=code,adjust='hfq')
-    b=b[['open','close','high','low']]
+    today_date=datetime.datetime.now().strftime('%Y%m%d') 
+    start_date='19900101' if n==-1 else str(int(today_date[0:4])-n)+today_date[4:6]+'01'
+    a=stock_history_data_em(code,start_date,today_date)
+    b=stock_history_data_em(code,start_date,today_date,adjust='hfq')
+    if a.empty or b.empty:return pd.DataFrame()
+    b=b[['date','open','close','high','low']]
     b=b.rename(columns={
         "open": 'hfq_open', 
         "close": "hfq_close", 
         "high": "hfq_high", 
         "low": 'hfq_low'})
-    c=pd.concat([a,b,],axis=1)
-    c=c.loc[:,~c.columns.duplicated()]
-    c.drop_duplicates(subset=['date','open'],inplace=True)
-    c=c.dropna().reset_index(drop=True)
-    c['outstanding_market']=c["value"]/c["turnover"]
+    c=a.merge(b,left_on='date',right_on='date')
+    c=c.loc[:,~c.columns.duplicated()].drop_duplicates(subset=['date','close'],)
+    c=c.dropna().reset_index()
+    c['v']=(c['high']+c['low']+c['close'])*c['volume']/3
+    c['p']=abs(c['v']-c['value'])/c['v']
+    c.loc[c['p']>0.1,'value']=c['v']
     c['outstanding_shares']=c["volume"]/c["turnover"]
-    c['pre_close']=c['close'].shift(1)
+    c['outstanding_market']=c["close"]*c["outstanding_shares"]
     c=c[[
-        "date", "code", "open", "close", "high", 
-        "low", 'pre_close','hfq_open', "hfq_close", "hfq_high",
-        'hfq_low', "volume", "value", 'turnover', 'amplitude',
-        'pct_change', 'chg', 'outstanding_shares', 'outstanding_market'
-    ]] # 19列
-    time.sleep(random.uniform(0.1, 5)) # 防止被封ip
+        "date", "code", "open", "close", "high", "low",
+        'hfq_open', "hfq_close", "hfq_high", 'hfq_low', "volume", "value", 
+        'turnover', 'outstanding_shares', 'outstanding_market'
+    ]] # 15列
+    time.sleep(random.uniform(0.5, 3)) # 防止被封ip
     return c
 
 # amplitude/振幅=(high-low)pre_close
@@ -172,22 +183,23 @@ def stock_data_em_needed(code: str, start_date: str = "20000101", end_date: str 
 if __name__=='__main__':
     temp_path_stock_history_em=os.path.join(os.path.dirname(__file__),"stock_history_em.csv")
     temp_path_stock_history_needed=os.path.join(os.path.dirname(__file__),"stock_history_needed.csv")
-    # 东方财富
-    # stock_history_data_em_df = stock_history_data_em("300750",start_date="",period='day', adjust='hfq') #159915 510050  002884 300750
+    # # 东方财富
+    code='600001'
+    # stock_history_data_em_df = stock_history_data_em(code,start_date="",period='day', adjust='') #159915 510050  002884 300750
     # print(stock_history_data_em_df)
     # stock_history_data_em_df.to_csv(temp_path_stock_history_em, encoding="utf-8-sig")
     # # # 示例调用2
     # df =etf_history("159915", page=1)
     # print(df.head())
 
-    # 自定义
-    stock_history_data_needed_df = stock_data_em_needed("300750",) #159915 510050  002884 300750
-    print(stock_history_data_needed_df)
-    stock_history_data_needed_df.to_csv(temp_path_stock_history_needed, encoding="utf-8-sig")
+    # # 自定义
+    df = stock_data_em_needed(code,3) #159915 510050  002884 300750
+    print(df)
+    # df.to_csv(temp_path_stock_history_needed, encoding="utf-8-sig")
   
-    # akshare对比
+    # # akshare对比
     # import akshare as ak
-    # stock_zh_a_hist_em_df = ak.stock_zh_a_hist( symbol='300750', period="daily",start_date="",end_date="20300101", adjust="") # 东方财富网
+    # stock_zh_a_hist_em_df = ak.stock_zh_a_hist( symbol=code, period="daily",start_date="",end_date="20300101", adjust="") # 东方财富网
     # stock_zh_a_hist_em_df=stock_zh_a_hist_em_df.rename(columns={'日期':'date','股票代码':'code','开盘':'open','收盘':'close','最高':'high','最低':'low',
     #                                                     '成交量':'volume','成交额':'value','振幅':'amplitude','涨跌幅':'pct_change','涨跌额':'chg',
     #                                                     '换手率':'turnover'})

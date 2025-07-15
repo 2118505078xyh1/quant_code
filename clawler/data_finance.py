@@ -28,7 +28,7 @@ def worker(code, output_dir):
     try:
         time.sleep(random.uniform(1,3))
         os.makedirs(output_dir, exist_ok=True)
-        from needed_fun import finance_data_sina_needed
+        from clawler.needed_fun_clawler import finance_data_sina_needed
         df = finance_data_sina_needed(code)
         if not df.empty:
             file_path = os.path.join(output_dir, f"{code}.parquet")
@@ -57,7 +57,7 @@ async def run_batches(codes, output_dir, max_workers=30, batch_size=200):
         print(f"\n🚀 第 {i}/{len(batches)} 批，{len(batch)} 只股票")
         success = await fetch_and_save_all(batch, output_dir, max_workers)
         print(f"✅ 第 {i} 批完成，成功：{success}/{len(batch)}")
-        await asyncio.sleep(random.uniform(0, 3))
+        await asyncio.sleep(random.uniform(1, 3))
     print("\n✅ 所有批次完成")
 
 def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
@@ -82,7 +82,7 @@ def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
 
-    from path_local import code_path,stocks_data_finance_path
-    sys.path.append(code_path)
+    from path_local_clawler import stocks_data_finance_path,codes_path
+    sys.path.append(codes_path)
     from stock_chose.get_code_finance import get_code_csv, get_need_codes
     run_fetch_financial_data(output_dir=stocks_data_finance_path, max_workers=30)

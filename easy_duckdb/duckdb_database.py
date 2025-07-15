@@ -1,9 +1,12 @@
 import duckdb
 import shutil
 import os
+import sys
+dir=os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.dirname(dir))
+from path_local import stocks_database_path,stocks_data_path,stocks_data_finance_path
 
-project_path='<code_root>/quant'
-database_path=os.path.join(project_path,'data/quant_data.duckdb')
+database_path=stocks_database_path
 database_path = os.path.normpath(database_path)
 dir_path = os.path.dirname(database_path)
 print(repr(database_path))
@@ -78,7 +81,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name1} (
 
 import os
 import pyarrow.dataset as ds
-data_path1=os.path.join(project_path,'data/stocks_data')
+data_path1=stocks_data_path
 if os.path.exists(data_path1) and os.path.getsize(data_path1) > 0:
     for fname in os.listdir(data_path1):
         fpath = os.path.join(data_path1, fname)
@@ -109,7 +112,6 @@ print(df.head(),df.shape)
 # print(df.head(),df.shape)
 
 
-
 stocks_name2='stocks_data_finance'
 # con.execute(f'DROP TABLE IF EXISTS {stocks_name2};')# 删除表（如果存在）
 con.execute(f"""
@@ -130,7 +132,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name2} (
 #        '毛利率', '销售净利率', '净资产收益率(ROE)', '总资产报酬率(ROA)', '资产负债率'
 import os
 import pyarrow.dataset as ds
-data_path2=os.path.join(project_path,'data/stocks_data_finance')
+data_path2=stocks_data_finance_path
 if os.path.exists(data_path2) and os.path.getsize(data_path2) > 0:
     for fname in os.listdir(data_path2):
         fpath = os.path.join(data_path2, fname)

@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import time
 import numpy as np
+import sys
 
 class MyStrategy(bt.Strategy):
     params = dict(maperiod=5,print_path='2.1SMAlog.txt',do_print=True,)
@@ -44,8 +45,9 @@ class MyStrategy(bt.Strategy):
             ret=self.daily_value[-1]/self.daily_value[-2]-1
             self.daily_return.append(ret)  
         self.indicator=round(close_price-self.sma1[0],5)
-        if  self.indicator> 0 and not self.position :              
-                self.num_position = int(0.98*self.broker.getvalue() /close_price) # 0.98,考虑到佣金已及滑点                            
+        
+        if  self.indicator> 0 and not self.position :             
+                self.num_position = int(0.98*self.broker.getvalue() /(100*close_price))*100 # 0.98,考虑到佣金已及滑点                            
                 self.order = self.buy(size=self.num_position)
                 if self.first_buy_date is None:
                     self.is_first =1
@@ -62,11 +64,11 @@ class MyStrategy(bt.Strategy):
         if order.status in [order.Completed]: 
             if order.isbuy(): 
                 now_value=self.broker.get_value()
-                self.log(f"buy {self.num_position}股@ {order.executed.price:.2f}价格,手续费 {order.executed.comm:.2f}, 成本 {order.executed.value:.2f}, 收盘后 {now_value:.2f}")#成本(不含佣金) {order.executed.value:.2f}, 手续费 {order.executed.comm:.2f},
+                self.log(f"buy {self.num_position}股@ {order.executed.price:.2f}价格,手续费 {order.executed.comm:.8f}, 成本(不含手续费) {order.executed.value:.2f}, 收盘后 {now_value:.2f}")#成本(不含佣金) {order.executed.value:.2f}, 手续费 {order.executed.comm:.2f},
                 self.buy_price=order.executed.price
             else:
                 now_value=self.broker.get_value()
-                self.log(f"sell {self.num_position}股@ {order.executed.price:.2f}价格,手续费 {order.executed.comm:.2f}, 成本 {order.executed.value:.2f}, 收盘后 {now_value:.2f}")
+                self.log(f"sell {self.num_position}股@ {order.executed.price:.2f}价格,手续费 {order.executed.comm:.2f}, 成本（不含手续费 {order.executed.value:.2f}, 收盘后 {now_value:.2f}")
                 self.num_position=0
         elif order.status in [order.Canceled, order.Margin, order.Rejected]:
             pass
@@ -180,21 +182,38 @@ def run_backtest(data, maperiod,start_cash=1000000,commission=0.0002, print_path
     if draw==True:
         cerebro.plot(style='candle', voloverlay=False)
 if __name__ == '__main__':
-    csv_path='./股指/上证指数-19901219-20250609.csv'
-    csv_path='./股指/纳斯达克-19910812-20250606.csv'
+
     file_path=__file__
     import os
     file_dir=os.path.dirname(file_path)
     print_path=file_dir+'/2.1SMAlogbt.txt'
-    start_date = dt.datetime(1990,8,12)
+    start_date = dt.datetime(2015,8,12)
     end_date = dt.datetime(2025,6, 13)
-    period=20#5,10,20,/30,50,60,/100,120,200
-    index_df = get_index_df(csv_path)
+    period=60#5,10,20,/30,50,60,/100,120,200
     start_cash=1000000
     commission=0.0003
     do_print=True
-    data = bt.feeds.PandasData(dataname=index_df,fromdate=start_date, todate=end_date)
+    import duckdb
+    dir=os.path.dirname(os.path.abspath(__file__))
+    sys.path.append(os.path.dirname(dir))
+    dir1=os.path.dirname(dir)
+    sys.path.append(os.path.dirname(dir1))
+    from path_local import stocks_database_path
+
+    database_path=stocks_database_path
+    con = duckdb.connect(f'{database_path}') # 建议用 .duckdb 文件，方便持久化
+    stocks_name1='stocks_data'
+    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
+    df=df.set_index('date',).sort_index()
+
+    start_date ="2015-01-01"
+    end_date = "2030-01-01"
+    start_date=pd.to_datetime(start_date).date()
+    end_date=pd.to_datetime(end_date).date()
+
+    data = bt.feeds.PandasData(dataname=df,fromdate=start_date, todate=end_date)
     run_backtest(data,period,start_cash,commission,print_path,do_print,draw=False,)
+
     # for t in [5,10,20,30,50,60,100,120,200]:
     #      run_backtest(data,t)
     # import matplotlib.pyplot as plt

@@ -24,12 +24,12 @@ def get_stocks_code3() -> list[str]:
     """测试"""
     return get_need_codes('hs300')+get_need_codes('hs500')+get_need_codes('hs1000')
 
-def worker(code, output_dir):
+def worker(code, output_dir,fun):
     try:
         time.sleep(random.uniform(3,7))
         os.makedirs(output_dir, exist_ok=True)
-        from needed_fun import stock_data_em_needed,stock_data_sina_needed,stock_data_tx_needed
-        df = stock_data_em_needed(code)
+
+        df = fun(code)
         if not df.empty:
             file_path = os.path.join(output_dir, f"{code}.parquet")
             df.to_parquet(file_path, index=False)
@@ -42,24 +42,24 @@ def worker(code, output_dir):
         print(f"❌ {code} 失败: {e}")
         return False
 
-async def fetch_and_save_all(codes, output_dir, max_workers=10):
+async def fetch_and_save_all(codes, output_dir,fun,max_workers=10):
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        tasks = [loop.run_in_executor(executor, worker, code, output_dir) for code in codes]
+        tasks = [loop.run_in_executor(executor, worker, code, output_dir,fun) for code in codes]
         results = await asyncio.gather(*tasks, return_exceptions=True)
     return sum(1 for r in results if r is True)
 
-async def run_batches(codes, output_dir, max_workers=30, batch_size=200):
+async def run_batches(codes, output_dir,fun, max_workers=30, batch_size=200):
     total = len(codes)
     batches = [codes[i:i + batch_size] for i in range(0, total, batch_size)]
     for i, batch in enumerate(batches, 1):
         print(f"\n🚀 第 {i}/{len(batches)} 批，{len(batch)} 只股票")
-        success = await fetch_and_save_all(batch, output_dir, max_workers)
+        success = await fetch_and_save_all(batch, output_dir, fun, max_workers)
         print(f"✅ 第 {i} 批完成，成功：{success}/{len(batch)}")
-        await asyncio.sleep(random.uniform(0,1))
+        await asyncio.sleep(random.uniform(3,5))
     print("\n✅ 所有批次完成")
 
-def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
+def run_fetch_financial_data(output_dir: str ,fun, max_workers: int = 20):
     """
     执行异步财务数据抓取任务
 
@@ -75,13 +75,15 @@ def run_fetch_financial_data(output_dir: str , max_workers: int = 20):
     print(f"🔍 股票总数：{len(codes)}")
     
     t1 = time.time()
-    asyncio.run(run_batches(codes, output_dir=output_dir, max_workers=max_workers))
+    asyncio.run(run_batches(codes, output_dir=output_dir,fun=fun,max_workers=max_workers))
     print(f"\n⏱️ 总耗时：{time.time() - t1:.2f}s")
 
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
-
-    from path_local import code_path,stocks_data_path
-    sys.path.append(code_path)
+    from needed_fun_clawler import stock_data_em_needed,stock_data_sina_needed,stock_data_tx_needed
+    from path_local_clawler import codes_path,stocks_data_path
+    sys.path.append(codes_path)
     from stock_chose.get_code import get_code_csv, get_need_codes
-    run_fetch_financial_data(output_dir=stocks_data_path, max_workers=30)
+    run_fetch_financial_data(output_dir=stocks_data_path,fun=stock_data_sina_needed,max_workers=30)
+    run_fetch_financial_data(output_dir=stocks_data_path,fun=stock_data_tx_needed,max_workers=30)
+    
