@@ -1,8 +1,8 @@
 import akshare as ak
-import os 
+import os
 
-info=ak.index_stock_info()
-print(info.loc[700:750],info.loc[750:800])
+info = ak.index_stock_info()
+print(info.loc[700:750], info.loc[750:800])
 # 000300           沪深300 2005-04-08 1-300 hs300
 # 000510          中证A500 2005-01-04 1-500
 # 000905           中证500 2007-01-15 301-800 hs500
@@ -20,19 +20,19 @@ print(info.loc[700:750],info.loc[750:800])
 # 307     000994         全指电信   2011-08-02
 # 308     000995         全指公用   2011-08-02
 
-path_hs300 = os.path.join(os.path.dirname(os.path.abspath(__file__)),'hs300.csv')
+path_hs300 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hs300.csv")
 index_df = ak.index_stock_cons_csindex(symbol="000300")
-index_df['code']=index_df['成分券代码']
+index_df["code"] = index_df["成分券代码"]
 index_df.to_csv(path_hs300)
 
-path_hs500 = os.path.join(os.path.dirname(os.path.abspath(__file__)),'hs500.csv')
+path_hs500 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hs500.csv")
 index_df = ak.index_stock_cons_csindex(symbol="000905")
-index_df['code']=index_df['成分券代码']
+index_df["code"] = index_df["成分券代码"]
 index_df.to_csv(path_hs500)
 
-path_hs1000 = os.path.join(os.path.dirname(os.path.abspath(__file__)),'hs1000.csv')
+path_hs1000 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hs1000.csv")
 index_df = ak.index_stock_cons_csindex(symbol="000852")
-index_df['code']=index_df['成分券代码']
+index_df["code"] = index_df["成分券代码"]
 index_df.to_csv(path_hs1000)
 
 

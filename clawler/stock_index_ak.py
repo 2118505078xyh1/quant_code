@@ -1,11 +1,16 @@
-
 import akshare as ak
 
 # 股指
-# zhongzheng500 = ak.index_zh_a_hist(symbol="510500", period="daily", start_date="19900101", end_date="20300101",) 
+# zhongzheng500 = ak.index_zh_a_hist(symbol="510500", period="daily", start_date="19900101", end_date="20300101",)
 
-shangzheng50=ak.fund_etf_hist_em(symbol="510050", period="daily", start_date="19900101", end_date="20300101", adjust="qfq")
-shangzheng50.to_csv(f'<data_root>/etf/510050上证50.csv', index=False)
+shangzheng50 = ak.fund_etf_hist_em(
+    symbol="510050",
+    period="daily",
+    start_date="19900101",
+    end_date="20300101",
+    adjust="qfq",
+)
+shangzheng50.to_csv(f"<data_root>/etf/510050上证50.csv", index=False)
 # hushen300=ak.fund_etf_hist_em(symbol="510300", period="daily", start_date="19900101", end_date="20300101", adjust="qfq") # 301-800
 # hushen300.to_csv(f'<data_root>/etf/510300沪深300.csv', index=False)
 # zhongzheng500=ak.fund_etf_hist_em(symbol="510500", period="daily", start_date="19900101", end_date="20300101", adjust="qfq") # 301-800
@@ -15,4 +20,4 @@ shangzheng50.to_csv(f'<data_root>/etf/510050上证50.csv', index=False)
 # zhongzheng2000=ak.fund_etf_hist_em(symbol="563300", period="daily", start_date="19900101", end_date="20300101", adjust="qfq") # 1801-3800
 # zhongzheng2000.to_csv(f'<data_root>/etf/563300中证2000.csv', index=False)
 
-print('结束了')
+print("结束了")

@@ -1,5 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
-#2025/7/12
+
+
+# 2025/7/12
 def batch_backtest_parallel(fun, stock_list, max_workers=10):
     results = []
     with ThreadPoolExecutor(max_workers=max_workers) as executor:

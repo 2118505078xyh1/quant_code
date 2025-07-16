@@ -1,41 +1,48 @@
 import re
 import numpy as np
-import matplotlib.pyplot as plt  
+import matplotlib.pyplot as plt
 
-f=open('2.2DMAopt.txt','r' ,encoding='utf-8')
-txt=[]
-i=1
+f = open("2.2DMAopt.txt", "r", encoding="utf-8")
+txt = []
+i = 1
 for line in f:
-    txtline=line.strip()
-    if  txtline=='':
+    txtline = line.strip()
+    if txtline == "":
         next
     else:
-        i+=1
-        ret_1 = re.search(r"总资金 \d+\.\d\d",  txtline)
-        ret=re.search(r'\d+',ret_1.group())
-        timeline_1=re.search(r'快线\d+日',txtline)
-        timeline1=re.search(r'\d+',timeline_1.group())
-        timeline_2=re.search(r'慢线\d+日',txtline)
-        timeline2=re.search(r'\d+',timeline_2.group())
+        i += 1
+        ret_1 = re.search(r"总资金 \d+\.\d\d", txtline)
+        ret = re.search(r"\d+", ret_1.group())
+        timeline_1 = re.search(r"快线\d+日", txtline)
+        timeline1 = re.search(r"\d+", timeline_1.group())
+        timeline_2 = re.search(r"慢线\d+日", txtline)
+        timeline2 = re.search(r"\d+", timeline_2.group())
         # print(ret.group(),timeline1.group(),timeline2.group())
-        txt.append([float(timeline1.group()),float(timeline2.group()),float(ret.group()),])
-arr=np.array(txt)
+        txt.append(
+            [
+                float(timeline1.group()),
+                float(timeline2.group()),
+                float(ret.group()),
+            ]
+        )
+arr = np.array(txt)
 arr_sorted = arr[arr[:, 2].argsort()]
 from collections import defaultdict
+
 # 把数据按 param1 分类
 grouped = defaultdict(list)
-for  param1, param2 ,value in txt:
+for param1, param2, value in txt:
     grouped[param1].append((param2, value))
 print(grouped)
 # 画图
 plt.rcParams["font.sans-serif"] = ["SimHei"]
 plt.rcParams["axes.unicode_minus"] = False
 plt.figure(figsize=(10, 6))
-for param1, pairs in sorted(grouped.items()):#18
+for param1, pairs in sorted(grouped.items()):  # 18
     pairs.sort()  # 按 param2 排序
     x = [p for p, _ in pairs]
     y = [v for _, v in pairs]
-    plt.plot(x, y, marker='o', label=f"param1 = {param1}")
+    plt.plot(x, y, marker="o", label=f"param1 = {param1}")
 plt.xlabel("param2")
 plt.ylabel("value")
 plt.title("param2 vs value 不同 param1 条件下")
@@ -89,9 +96,9 @@ plt.show()
 #                 #plt.show()
 #                 A=[]
 #             a3=np.array([])
-#             a4 = a3    
+#             a4 = a3
 #             break
 # B=np.array(B)
 # for x in B:
-#     print("(MA双均线:快线%d日,慢线%d日),期末总资金 %.2f\n" % (x[0], x[1],x[2]))  
+#     print("(MA双均线:快线%d日,慢线%d日),期末总资金 %.2f\n" % (x[0], x[1],x[2]))
 # #print(B,)

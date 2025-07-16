@@ -1,5 +1,6 @@
 import akshare as ak
 import pandas as pd
+
 # 概念板块
 # stock_board_concept_name_em_df = ak.stock_board_concept_name_em()
 # print(stock_board_concept_name_em_df)
@@ -13,12 +14,15 @@ import pandas as pd
 # stock_list_df=stock_list_df.sort_values(by='总市值',ascending=False).reset_index(drop=True)
 # stock_list_df.to_csv(path_1, index=False)
 import akshare as ak
-path_2 = '<data_root>/stock_chose/stock_board_industry2.csv'
+
+path_2 = "<data_root>/stock_chose/stock_board_industry2.csv"
 industry_df = ak.stock_board_industry_summary_ths()
-industry_df=industry_df.sort_values(by='总成交额',ascending=False).reset_index(drop=True)
+industry_df = industry_df.sort_values(by="总成交额", ascending=False).reset_index(
+    drop=True
+)
 industry_df.to_csv(path_2, index=False)
 print(industry_df)
-#各指数pe,pb
+# 各指数pe,pb
 # stock_market_pe_lg_df = ak.stock_market_pe_lg(symbol="上证")#symbol="上证"; choice of {"上证", "深证", "创业板", "科创版"}
 # print(stock_market_pe_lg_df.iloc[-1])
 # stock_market_pb_lg_df = ak.stock_market_pb_lg(symbol="上证")
@@ -32,8 +36,6 @@ print(industry_df)
 # print(stock_index_pe_lg_df)
 # stock_index_pb_lg_df = ak.stock_index_pb_lg(symbol="上证50")
 # print(stock_index_pb_lg_df)
-
-
 
 
 # 财报摘要

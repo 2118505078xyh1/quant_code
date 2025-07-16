@@ -1,3 +1,9 @@
 {
+    "[python]": {
+        "editor.defaultFormatter": "ms-python.black-formatter",
+        "editor.formatOnSave": true
+    },
+    "python.defaultInterpreterPath": "<python_root>/python.exe",
+    "python.languageServer": "Pylance",
     "python.analysis.autoImportCompletions": true
 }
