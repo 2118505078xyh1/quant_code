@@ -89,9 +89,7 @@ class Cerebro:
     def _prepare_data(self):
         """准备数据和计算指标"""
         self.df = pd.read_csv(self.csv_path, parse_dates=["date"], index_col="date")
-        self.df = self.df[
-            (self.df.index >= self.start_date) & (self.df.index <= self.end_date)
-        ]
+        self.df = self.df[(self.df.index >= self.start_date) & (self.df.index <= self.end_date)]
 
         strategy_name = self.strategy_class.__name__
         if strategy_name == "DoubleMAStrategy":
@@ -125,9 +123,7 @@ class Cerebro:
         if close <= 0 or buy_price <= 0 or buy_size <= 0:
             return
         if self.cash < cost:
-            self.history.append(
-                f"{date}: 交易失败, 现金{self.cash:.2f}不足,少于交易金额 {cost:.2f}"
-            )
+            self.history.append(f"{date}: 交易失败, 现金{self.cash:.2f}不足,少于交易金额 {cost:.2f}")
             return
         self.buy_price = buy_price
         self.cash -= cost
@@ -139,9 +135,7 @@ class Cerebro:
             self.first_cash = self.cash
 
         current_value = self.cash + self.position * close
-        self.history.append(
-            f"{date}: buy {buy_size}股 @ {self.buy_price:.2f}, 手续费 {buy_comm:.2f}, 收盘后净值 {current_value:.2f}"
-        )
+        self.history.append(f"{date}: buy {buy_size}股 @ {self.buy_price:.2f}, 手续费 {buy_comm:.2f}, 收盘后净值 {current_value:.2f}")
 
     def _execute_sell(self, i):
         """执行卖出操作"""
@@ -167,14 +161,10 @@ class Cerebro:
         strategy = self.strategy_class()
         for i in range(self.start_index, len(self.df)):
             indicator_val = self.indicators[i]
-            signal = strategy.next(
-                self.position, indicator_val, self.pre_closes[i], self.closes[i]
-            )
+            signal = strategy.next(self.position, indicator_val, self.pre_closes[i], self.closes[i])
 
             if signal == "buy":
-                buy_size = (
-                    int((self.cash * 0.98) / self.opens[i]) if self.opens[i] > 0 else 0
-                )
+                buy_size = int((self.cash * 0.98) / self.opens[i]) if self.opens[i] > 0 else 0
                 self._execute_buy(i, buy_size)
             elif signal == "sell":
                 self._execute_sell(i)
@@ -188,9 +178,7 @@ class Cerebro:
             # 期末处理
             if i == len(self.df) - 1 and self.position > 0:
                 date = pd.to_datetime(self.dates[i]).date()
-                pnlcomm_last = (
-                    self.closes[i] - self.buy_price
-                ) * self.position - self.buy_price * self.position * self.init_comm
+                pnlcomm_last = (self.closes[i] - self.buy_price) * self.position - self.buy_price * self.position * self.init_comm
                 self.pl_list.append(pnlcomm_last)
                 current_value = self.cash + self.position * self.closes[i]
                 self.history.append(
@@ -210,9 +198,7 @@ class Cerebro:
         if not self.value_curve:
             print("没有产生交易或净值数据，无法生成报告。")
             return
-        value_df = pd.DataFrame(
-            self.value_curve, columns=["date", "value", "bench_value"]
-        )
+        value_df = pd.DataFrame(self.value_curve, columns=["date", "value", "bench_value"])
         value_df.set_index("date", inplace=True)
         end_value = value_df["value"].iloc[-1]
         end_bench_value = value_df["bench_value"].iloc[-1]
@@ -220,38 +206,22 @@ class Cerebro:
         num_days = (value_df.index[-1] - value_df.index[0]).days
         num_years = num_days / 365.25
         total_return = (end_value / self.init_cash) - 1
-        self.cagr = (
-            ((1 + total_return) ** (1 / num_years)) - 1
-            if num_years > 0 and total_return > -1
-            else 0
-        )
+        self.cagr = ((1 + total_return) ** (1 / num_years)) - 1 if num_years > 0 and total_return > -1 else 0
         bench_total_return = (end_bench_value / self.init_cash) - 1
-        bench_cagr = (
-            ((1 + bench_total_return) ** (1 / num_years)) - 1
-            if num_years > 0 and bench_total_return > -1
-            else 0
-        )
+        bench_cagr = ((1 + bench_total_return) ** (1 / num_years)) - 1 if num_years > 0 and bench_total_return > -1 else 0
         excess_cagr = self.cagr - bench_cagr
         rolling_max = value_df["value"].cummax()
         drawdown = (value_df["value"] - rolling_max) / rolling_max
         self.max_dd = drawdown.min()
         daily_returns = value_df["value"].pct_change().dropna()
-        self.sharpe = (
-            (daily_returns.mean() / daily_returns.std()) * np.sqrt(252)
-            if daily_returns.std() != 0
-            else 0
-        )
+        self.sharpe = (daily_returns.mean() / daily_returns.std()) * np.sqrt(252) if daily_returns.std() != 0 else 0
         self.calmar = -self.cagr / self.max_dd if self.max_dd != 0 else 0
         trades_time = len(self.pl_list)
         p_list = [p for p in self.pl_list if p > 0]
         l_list = [l for l in self.pl_list if l < 0]
         self.win_ratio = len(p_list) / trades_time if trades_time != 0 else 0
         average_l = -sum(l_list) / len(l_list) if len(l_list) != 0 else 0
-        self.pl_ratio = (
-            ((sum(p_list) / len(p_list) if len(p_list) != 0 else 0) / average_l)
-            if average_l != 0
-            else 0
-        )
+        self.pl_ratio = ((sum(p_list) / len(p_list) if len(p_list) != 0 else 0) / average_l) if average_l != 0 else 0
         trade_frequency = trades_time / num_years if num_years > 0 else 0
         diff_t = time.time() - self.init_time
 
@@ -259,24 +229,16 @@ class Cerebro:
         strategy_name = self.strategy_class.__name__
         params_str = ", ".join([f"{k}={v}" for k, v in self.strategy_params.items()])
         print(f"策略: {strategy_name} ({params_str})")
-        print(
-            f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}"
-        )
+        print(f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}")
         print(f"初始总资金: {self.init_cash:,.2f}\t最终总资金: {end_value:,.2f}")
         print(f"净盈亏: {pnl_comm:,.2f}\t\t回测用时: {diff_t:.2f}s")
         print("-" * 50)
         print(f"总收益率: {total_return:.2%}\t\t年化复合增长率(CAGR): {self.cagr:.2%}")
-        print(
-            f"基准总收益率: {bench_total_return:.2%}\t基准年化复合增长率: {bench_cagr:.2%}"
-        )
+        print(f"基准总收益率: {bench_total_return:.2%}\t基准年化复合增长率: {bench_cagr:.2%}")
         print(f"超额年化收益率: {excess_cagr:.2%}\t最大回撤(Max DD): {self.max_dd:.2%}")
         print("-" * 50)
-        print(
-            f"年化夏普比率(Sharpe): {self.sharpe:.2f}\t卡玛比率(Calmar): {self.calmar:.2f}"
-        )
-        print(
-            f"盈亏比(P/L Ratio): {self.pl_ratio:.2f}\t胜率(Win Ratio): {self.win_ratio:.2%}"
-        )
+        print(f"年化夏普比率(Sharpe): {self.sharpe:.2f}\t卡玛比率(Calmar): {self.calmar:.2f}")
+        print(f"盈亏比(P/L Ratio): {self.pl_ratio:.2f}\t胜率(Win Ratio): {self.win_ratio:.2%}")
         print(f"交易次数: {trades_time}\t\t年化交易频率: {trade_frequency:.2f}次")
         print("=" * 50)
 
@@ -290,35 +252,15 @@ class Cerebro:
         except:
             pass
         plt.rcParams["axes.unicode_minus"] = False
-        value_df = pd.DataFrame(
-            self.value_curve, columns=["date", "value", "bench_value"]
-        )
+        value_df = pd.DataFrame(self.value_curve, columns=["date", "value", "bench_value"])
         value_df.set_index(pd.to_datetime(value_df["date"]), inplace=True)
         rolling_max = value_df["value"].cummax()
         drawdown = (value_df["value"] - rolling_max) / rolling_max
-        fig, (ax1, ax2) = plt.subplots(
-            2, 1, sharex=True, figsize=(12, 8), gridspec_kw={"height_ratios": [3, 1]}
-        )
-        ax1.plot(
-            value_df.index,
-            value_df["value"],
-            label="策略净值",
-            color="red",
-            linewidth=1.5,
-        )
-        ax1.plot(
-            value_df.index,
-            value_df["bench_value"],
-            label="基准净值",
-            color="blue",
-            linestyle="--",
-            linewidth=1.0,
-        )
+        fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(12, 8), gridspec_kw={"height_ratios": [3, 1]})
+        ax1.plot(value_df.index, value_df["value"], label="策略净值", color="red", linewidth=1.5)
+        ax1.plot(value_df.index, value_df["bench_value"], label="基准净值", color="blue", linestyle="--", linewidth=1.0)
         params_str = ", ".join([f"{k}={v}" for k, v in self.strategy_params.items()])
-        ax1.set_title(
-            f"策略资产净值曲线 ({self.strategy_class.__name__}: {params_str})",
-            fontsize=14,
-        )
+        ax1.set_title(f"策略资产净值曲线 ({self.strategy_class.__name__}: {params_str})", fontsize=14)
         ax1.set_ylabel("资产净值")
         ax1.legend()
         ax2.fill_between(drawdown.index, drawdown, 0, color="indianred", alpha=0.5)

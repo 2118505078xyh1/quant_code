@@ -13,9 +13,7 @@ def get_stocks_code() -> list[str]:
     import akshare as ak
 
     df = ak.stock_info_a_code_name()
-    return df[
-        df["code"].str.startswith(("000", "001", "002", "600", "601", "603", "605"))
-    ]["code"].tolist()
+    return df[df["code"].str.startswith(("000", "001", "002", "600", "601", "603", "605"))]["code"].tolist()
 
 
 def get_stocks_code1() -> list[str]:
@@ -56,10 +54,7 @@ def worker(code, output_dir, fun):
 async def fetch_and_save_all(codes, output_dir, fun, max_workers=10):
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        tasks = [
-            loop.run_in_executor(executor, worker, code, output_dir, fun)
-            for code in codes
-        ]
+        tasks = [loop.run_in_executor(executor, worker, code, output_dir, fun) for code in codes]
         results = await asyncio.gather(*tasks, return_exceptions=True)
     return sum(1 for r in results if r is True)
 
@@ -91,27 +86,17 @@ def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
     print(f"🔍 股票总数：{len(codes)}")
 
     t1 = time.time()
-    asyncio.run(
-        run_batches(codes, output_dir=output_dir, fun=fun, max_workers=max_workers)
-    )
+    asyncio.run(run_batches(codes, output_dir=output_dir, fun=fun, max_workers=max_workers))
     print(f"\n⏱️ 总耗时：{time.time() - t1:.2f}s")
 
 
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
-    from needed_fun_clawler import (
-        stock_data_em_needed,
-        stock_data_sina_needed,
-        stock_data_tx_needed,
-    )
+    from needed_fun_clawler import stock_data_em_needed, stock_data_sina_needed, stock_data_tx_needed
     from path_local_clawler import codes_path, stocks_data_path
 
     sys.path.append(codes_path)
     from stock_chose.get_code import get_code_csv, get_need_codes
 
-    run_fetch_financial_data(
-        output_dir=stocks_data_path, fun=stock_data_sina_needed, max_workers=30
-    )
-    run_fetch_financial_data(
-        output_dir=stocks_data_path, fun=stock_data_tx_needed, max_workers=30
-    )
+    run_fetch_financial_data(output_dir=stocks_data_path, fun=stock_data_sina_needed, max_workers=30)
+    run_fetch_financial_data(output_dir=stocks_data_path, fun=stock_data_tx_needed, max_workers=30)

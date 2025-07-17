@@ -47,43 +47,25 @@ class Broker:
             self.cash -= cost
             self.position += size
             self.value = self.get_value(close)
-            str_his += (
-                date
-                + f":buy {self.position}股@ {open}价格, 手续费 {buy_comm:.2f}, 成本 {self.exe_value:.2f}, 收盘后净值 {self.value:.2f}"
-            )
+            str_his += date + f":buy {self.position}股@ {open}价格, 手续费 {buy_comm:.2f}, 成本 {self.exe_value:.2f}, 收盘后净值 {self.value:.2f}"
         return str_his
 
-    def sell(
-        self,
-        date,
-        open,
-        size=1,
-    ):
-        sell_comm = open * size * self.init_comm
+    def sell(self, date, open, size=1):
+        self.sell_comm = open * size * self.init_comm
         str_his = ""
         if self.position >= size:
             self.cash = self.cash + open * size - self.sell_comm
             self.position -= size
             self.value = self.get_value(close=0)
-            str_his += (
-                date
-                + f":sell {self.position}股@ {open}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}"
-            )
+            str_his += date + f":sell {self.position}股@ {open}价格, 手续费 {self.sell_comm:.2f}, 清仓后净值 {self.value:.2f}"
         return str_his
 
-    def close(
-        self,
-        date,
-        open,
-    ):
+    def close(self, date, open):
         sell_comm = open * self.position * self.init_comm
         self.cash = self.cash + open * self.position - sell_comm
         self.value = self.cash
         self.sell_price = open
-        str_his = (
-            date
-            + f":sell {self.position}股@ {open}价格, 手续费 {sell_comm:.2f}, 成本 {self.exe_value:.2f}, 清仓后净值 {self.value:.2f}"
-        )
+        str_his = date + f":sell {self.position}股@ {open}价格, 手续费 {sell_comm:.2f}, 成本 {self.exe_value:.2f}, 清仓后净值 {self.value:.2f}"
         return str_his
 
     def get_value(self, close):
@@ -93,9 +75,7 @@ class Broker:
     def get_pnl(self, date):
         """每次买卖收益Profit and Loss"""
         pnl = (self.sell_price - self.buy_price) * self.position
-        pnlcomm = (
-            pnl - (self.sell_price + self.buy_price) * self.position * self.init_comm
-        )
+        pnlcomm = pnl - (self.sell_price + self.buy_price) * self.position * self.init_comm
         self.position = 0
         str_his = str(date) + f":策略收益：毛收益 {pnl:.2f}, 净收益 {pnlcomm:.2f}"
         return str_his
@@ -124,38 +104,23 @@ class Strategy:
         str_pnlhis = ""
         # 价格高于过去n天均值就买入，低于就卖出
         if self.data.current_index >= self.ma:
-            prev = self.data.df.loc[
-                self.data.current_index - self.ma : self.data.current_index - 1, "close"
-            ]
+            prev = self.data.df.loc[self.data.current_index - self.ma : self.data.current_index - 1, "close"]
             prev_ma = prev.mean()
             prev_indicator = round(self.prev_close - prev_ma, 5)
             if not self.broker.position and prev_indicator > 0:
                 if not self.values:
-                    self.init_size_stock = int(
-                        0.98 * self.broker.init_cash / self.prev_close
-                    )
+                    self.init_size_stock = int(0.98 * self.broker.init_cash / self.prev_close)
                     self.init_comm = self.broker.init_comm * self.init_size_stock * open
-                    self.init_cash = (
-                        self.broker.init_cash
-                        - self.init_size_stock * open
-                        - self.init_comm
-                    )
-                buy_size = int(
-                    0.98 * self.broker.cash / self.prev_close
-                )  # 前一天收盘价确定买入份额，0.98考虑滑点及prev_close与open价差
+                    self.init_cash = self.broker.init_cash - self.init_size_stock * open - self.init_comm
+                buy_size = int(0.98 * self.broker.cash / self.prev_close)  # 前一天收盘价确定买入份额，0.98考虑滑点及prev_close与open价差
                 log = self.broker.buy(date, open, close, buy_size)
                 str_his += log
             elif prev_indicator < 0 and self.broker.position:
-                log = self.broker.close(
-                    date,
-                    open,
-                )
+                log = self.broker.close(date, open)
                 str_his += log
                 log_pnl = self.broker.get_pnl(date)
                 str_pnlhis += log_pnl
-            benchmark_value = (
-                self.init_size_stock * close - self.init_comm + self.init_cash
-            )
+            benchmark_value = self.init_size_stock * close - self.init_comm + self.init_cash
             value = self.broker.get_value(close)
             self.values.append([date, value, benchmark_value])
         self.prev_close = close
@@ -165,23 +130,20 @@ class Strategy:
                 self.list_his.append(str_pnlhis)
 
     def run(self):
+        close = 0
+        date = 0
         while not self.data.is_finished():
             date = self.data.get_date()
             close = self.data.get_close()
             self.next()
             self.data.next()
         value = self.broker.position * close + self.broker.cash
-        str_his = (
-            str(date)
-            + f":持有 {self.broker.position}股@价格 {close}, 收盘后净值 {value:.2f}"
-        )
+        str_his = str(date) + f":持有 {self.broker.position}股@价格 {close}, 收盘后净值 {value:.2f}"
         self.list_his.append(str_his)
 
 
 # 回测主函数
-def run_backtest(
-    csv_file, isdraw=True, ma=30, cash=10000, commission=0.0002, print_path="SMAlog.txt"
-):
+def run_backtest(csv_file, isdraw=True, ma=30, cash=10000, commission=0.0002, print_path="SMAlog.txt"):
     df = pd.read_csv(csv_file)  # 加载CSV数据，要求有 date, close，open 字段
     data = DataFeed(df)
     broker = Broker(cash, commission)

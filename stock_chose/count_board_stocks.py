@@ -28,11 +28,7 @@ def investigate_code_discrepancy(csv_path="stock_list_df.csv"):
         is_chinext = df["code"].str.startswith("30")
 
         # 北交所主板: 以 '8''4''920' 开头 新三板 (43/83/87XXXX)
-        is_bse = (
-            df["code"].str.startswith("4")
-            | df["code"].str.startswith("8")
-            | df["code"].str.startswith("920")
-        )
+        is_bse = df["code"].str.startswith("4") | df["code"].str.startswith("8") | df["code"].str.startswith("920")
 
         # --- 合并所有三大交易所【股票】板块的条件 ---
         # 我们在这里定义“A股”为在沪、深、京三个交易所交易的普通股。

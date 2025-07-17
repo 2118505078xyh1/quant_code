@@ -10,9 +10,7 @@ if __name__ == "__main__":
     temp_path_benefit_ths = os.path.join(os.path.dirname(__file__), "benefit_ths.csv")
     temp_path_cash_ths = os.path.join(os.path.dirname(__file__), "cash_ths.csv")
 
-    temp_path_abstract_sina = os.path.join(
-        os.path.dirname(__file__), "abstract_sina.csv"
-    )
+    temp_path_abstract_sina = os.path.join(os.path.dirname(__file__), "abstract_sina.csv")
     temp_path_debt_sina = os.path.join(os.path.dirname(__file__), "debt_sina.csv")
     temp_path_benefit_sina = os.path.join(os.path.dirname(__file__), "benefit_sina.csv")
     temp_path_cash_sina = os.path.join(os.path.dirname(__file__), "cash_sina.csv")
@@ -24,9 +22,7 @@ if __name__ == "__main__":
     financial_debt_df_ths = stock_financial_report_ths("600600", "debt", "按报告期")
     financial_debt_df_ths.to_csv(temp_path_debt_ths, encoding="utf-8-sig")
     # 获取利润表（按单季度）
-    financial_benefit_df_ths = stock_financial_report_ths(
-        "600600", "benefit", "按单季度"
-    )
+    financial_benefit_df_ths = stock_financial_report_ths("600600", "benefit", "按单季度")
     financial_benefit_df_ths.to_csv(temp_path_benefit_ths, encoding="utf-8-sig")
     # 获取现金流量表（按年度）
     financial_cash_df_ths = stock_financial_report_ths("600600", "cash", "按年度")

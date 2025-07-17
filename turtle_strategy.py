@@ -43,31 +43,14 @@ class TurtleStrategy:
         df["TR"] = (
             df[["high", "low", "pre_close"]]
             .copy()
-            .apply(
-                lambda row: max(
-                    row["high"] - row["low"],
-                    abs(row["high"] - row["pre_close"]),
-                    abs(row["low"] - row["pre_close"]),
-                ),
-                axis=1,
-            )
+            .apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
         )
-        df[f"ATR{self.atr_period}"] = (
-            df["TR"].rolling(self.atr_period).mean().shift(1)
-        )  # 计算ATR
+        df[f"ATR{self.atr_period}"] = df["TR"].rolling(self.atr_period).mean().shift(1)  # 计算ATR
         # 唐奇安通道（入场与出场信号线）
-        df[f"donchian_H{self.entry_period}"] = (
-            df["high"].rolling(self.entry_period).max().shift(1)
-        )  # 入场上轨
-        df[f"donchian_L{self.entry_period}"] = (
-            df["low"].rolling(self.entry_period).min().shift(1)
-        )  # 入场下轨
-        df[f"donchian_H{self.exit_period}"] = (
-            df["high"].rolling(self.exit_period).max().shift(1)
-        )  # 出场上轨
-        df[f"donchian_L{self.exit_period}"] = (
-            df["low"].rolling(self.exit_period).min().shift(1)
-        )  # 出场下轨
+        df[f"donchian_H{self.entry_period}"] = df["high"].rolling(self.entry_period).max().shift(1)  # 入场上轨
+        df[f"donchian_L{self.entry_period}"] = df["low"].rolling(self.entry_period).min().shift(1)  # 入场下轨
+        df[f"donchian_H{self.exit_period}"] = df["high"].rolling(self.exit_period).max().shift(1)  # 出场上轨
+        df[f"donchian_L{self.exit_period}"] = df["low"].rolling(self.exit_period).min().shift(1)  # 出场下轨
         # 计算长期趋势均线
         df[f"SMA{self.ma_period}"] = df["close"].rolling(self.ma_period).mean().shift(1)
         # 删除空值
@@ -96,42 +79,24 @@ class TurtleStrategy:
                     equity.append(self.cash)
                     continue
                 # 满足入场条件：突破上轨且位于长期均线之上（趋势过滤）
-                if (
-                    pre_close >= row[f"donchian_H{self.entry_period}"]
-                    and pre_close > sma
-                ):
+                if pre_close >= row[f"donchian_H{self.entry_period}"] and pre_close > sma:
                     position = unit
                     entry_price = price
                     stop_loss = entry_price - self.stop_loss_n * atr
-                    trades.append(
-                        (date, "Long", entry_price, 0)
-                    )  # 记录交易（日期、方向、价格、收益）
+                    trades.append((date, "Long", entry_price, 0))  # 记录交易（日期、方向、价格、收益）
                     self.his.append(f"{date}: buy {position}股@ {price}价格,")
-                    self.his.append(
-                        f"{pre_close,row[f'donchian_H{self.entry_period}'], sma}"
-                    )
+                    self.his.append(f"{pre_close,row[f'donchian_H{self.entry_period}'], sma}")
             else:
                 # 出场条件：跌破下轨 or 跌破止损
-                if (
-                    pre_close <= row[f"donchian_L{self.exit_period}"]
-                    or row["low"] <= stop_loss
-                ):
-                    pnl = (price - entry_price) * position * self.contract_value - (
-                        price + entry_price
-                    ) * position * self.comm
+                if pre_close <= row[f"donchian_L{self.exit_period}"] or row["low"] <= stop_loss:
+                    pnl = (price - entry_price) * position * self.contract_value - (price + entry_price) * position * self.comm
                     self.cash += pnl
                     trades[-1] = trades[-1][:3] + (pnl,)  # 更新最后一笔交易的收益
-                    self.his.append(
-                        f"{date}: sell {position}股@ {price:.2f}价格,\n{date}:毛盈亏 {pnl:.2f}"
-                    )
+                    self.his.append(f"{date}: sell {position}股@ {price:.2f}价格,\n{date}:毛盈亏 {pnl:.2f}")
                     position = 0
                     entry_price = 0
             # 记录每日净值
-            net_value = (
-                self.cash
-                if position == 0
-                else self.cash + (price - entry_price) * position
-            )
+            net_value = self.cash if position == 0 else self.cash + (price - entry_price) * position
             equity.append(net_value)
         # 保存净值曲线与交易记录
         self.equity_curve = pd.Series(equity, index=df.index)
@@ -153,11 +118,7 @@ class TurtleStrategy:
         # 最大回撤
         max_dd = ((eq / eq.cummax()) - 1).min()
         # 胜率
-        win_rate = (
-            sum(1 for t in self.trades if t[3] > 0) / len(self.trades)
-            if self.trades
-            else 0
-        )
+        win_rate = sum(1 for t in self.trades if t[3] > 0) / len(self.trades) if self.trades else 0
         print(f"CAGR: {cagr:.2%}")
         print(f"Sharpe Ratio: {sharpe:.2f}")
         print(f"Max Drawdown: {max_dd:.2%}")

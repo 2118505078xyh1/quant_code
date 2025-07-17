@@ -20,7 +20,4 @@ MAIN_INDICATOR_NAMES = ["SMA均线", "布林带(Boll)", "唐奇安通道"]
 SUB_INDICATOR_NAMES = ["SMA差", "成交量", "MACD", "RSI", "KDJ", "CCI", "ATR", "BBW"]
 
 # 默认回测参数
-DEFAULT_BACKTEST_PARAMS = {
-    "initial_cash": 1000000,
-    "commission_rate": 0.0003,
-}
+DEFAULT_BACKTEST_PARAMS = {"initial_cash": 1000000, "commission_rate": 0.0003}

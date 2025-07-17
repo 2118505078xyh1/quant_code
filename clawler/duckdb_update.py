@@ -59,9 +59,7 @@ from path_local import stocks_data_path
 
 data_path1 = stocks_data_path
 if os.path.isdir(data_path1):
-    parquet_files = [
-        fname for fname in os.listdir(data_path1) if fname.endswith(".parquet")
-    ]
+    parquet_files = [fname for fname in os.listdir(data_path1) if fname.endswith(".parquet")]
     valid_files = []
     for fname in parquet_files:
         fpath = os.path.join(data_path1, fname)
@@ -72,9 +70,7 @@ if os.path.isdir(data_path1):
             os.remove(fpath)
     if valid_files:
         try:
-            df = duckdb.query(
-                f"""SELECT * FROM parquet_scan('{data_path1}/*.parquet')"""
-            ).to_df()
+            df = duckdb.query(f"""SELECT * FROM parquet_scan('{data_path1}/*.parquet')""").to_df()
             print(df.head())
             if not df.empty:
                 con.register("tmp_df", df)
@@ -98,9 +94,7 @@ con.execute(
     );
 """
 )  # 去重
-df = con.execute(
-    f"SELECT DISTINCT code FROM {table_name1} WHERE date= DATE '2025-07-11';"
-).fetch_df()
+df = con.execute(f"SELECT DISTINCT code FROM {table_name1} WHERE date= DATE '2025-07-11';").fetch_df()
 a = df["code"].to_numpy()
 print(df, len(a), len(list(set(a))))
 # df= con.execute(f"SELECT * FROM {table_name1} WHERE code='600651';").fetch_df()
@@ -136,9 +130,7 @@ from path_local import stocks_data_finance_path
 data_path2 = stocks_data_finance_path
 # os.path.isdir(path) 目录 os.path.exists(path) 文件/目录
 if os.path.exists(data_path2):
-    parquet_files = [
-        fname for fname in os.listdir(data_path2) if fname.endswith(".parquet")
-    ]
+    parquet_files = [fname for fname in os.listdir(data_path2) if fname.endswith(".parquet")]
     valid_files = []
     for fname in parquet_files:
         fpath = os.path.join(data_path2, fname)

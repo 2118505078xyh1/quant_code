@@ -20,17 +20,7 @@ if df.empty:
 print(f"📊 数据读取完毕，共计 {len(df)} 行，开始去重...")
 df = df.drop_duplicates(subset=["code", "date"]).reset_index(drop=True)
 print(f"✅ 去重后剩余 {len(df)} 行。")
-required_cols = [
-    "code",
-    "报告期",
-    "净资产收益率",
-    "净利润",
-    "扣非净利润",
-    "销售毛利率",
-    "营业总收入",
-    "每股经营现金流",
-    "资产负债率",
-]
+required_cols = ["code", "报告期", "净资产收益率", "净利润", "扣非净利润", "销售毛利率", "营业总收入", "每股经营现金流", "资产负债率"]
 existing_cols = [col for col in required_cols if col in df.columns]
 df = df[existing_cols]
 # 添加 year/month 分区列
@@ -40,12 +30,7 @@ df["code"] = df["code"].astype(str)
 grouped = df.groupby(["code"])
 for code, data_df in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
     data_df.to_parquet(
-        temp_path,
-        engine="pyarrow",
-        compression="snappy",
-        partition_cols=["code"],
-        index=False,
-        existing_data_behavior="overwrite_or_ignore",
+        temp_path, engine="pyarrow", compression="snappy", partition_cols=["code"], index=False, existing_data_behavior="overwrite_or_ignore"
     )  #'delete_matching'	删除匹配再写 'overwrite_or_ignore'	覆盖或跳过 'error'（默认）	报错
 if overwrite:
     print("♻️ 删除原数据目录并替换...")

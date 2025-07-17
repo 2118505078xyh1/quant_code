@@ -8,13 +8,7 @@ import os
 import io
 
 
-def stock_history_data_em(
-    code: str,
-    start_date: str = "19900101",
-    end_date: str = "",
-    period: str = "day",
-    adjust: str = "",
-):
+def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str = "", period: str = "day", adjust: str = ""):
     """
     获取东方财富历史数据
 
@@ -74,11 +68,7 @@ def stock_history_data_em(
         f"&beg={start_date}&end={end_date}"
     )
     headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/114.0.0.0 Safari/537.36"
-        ),
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36"),
         "Referer": "https://data.eastmoney.com/",
         "Accept": "*/*",
         "X-Requested-With": "XMLHttpRequest",
@@ -109,77 +99,32 @@ def stock_history_data_em(
     # [13]         市净率                0
     # [14]         市值（亿）            0.00 实时估值etf
     # [15]         流通市值（亿）        0
-    df = pd.DataFrame(
-        [x.split(",") for x in raw_data],
-    )
+    df = pd.DataFrame([x.split(",") for x in raw_data])
     df1 = df.iloc[:, 0:11].copy()
     if df1.empty:
         return df1
-    df1.columns = [
-        "date",
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-        "value",
-        "amplitude",
-        "pct_change",
-        "chg",
-        "turnover",
-    ]
+    df1.columns = ["date", "open", "close", "high", "low", "volume", "value", "amplitude", "pct_change", "chg", "turnover"]
     # columns = ["date", "open", "close", "high", "low",
     # "volume", "value", "amplitude", "pct_change", "chg",
     # "turnover",'未知参数','zero1','zero2','实时估值','zero3']
     df1["date"] = pd.to_datetime(df1["date"])
-    num_columns = [
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-        "value",
-        "amplitude",
-        "pct_change",
-        "chg",
-        "turnover",
-    ]
+    num_columns = ["open", "close", "high", "low", "volume", "value", "amplitude", "pct_change", "chg", "turnover"]
     for col in num_columns:
         df1[col] = pd.to_numeric(df1[col], errors="coerce")
     for x in ["turnover", "amplitude", "pct_change"]:
         df1[x] /= 100
     df1["volume"] *= 100
     df1["code"] = code
-    df1 = df1[
-        [
-            "date",
-            "code",
-            "open",
-            "close",
-            "high",
-            "low",
-            "volume",
-            "value",
-            "turnover",
-            "amplitude",
-            "pct_change",
-            "chg",
-        ]
-    ]
+    df1 = df1[["date", "code", "open", "close", "high", "low", "volume", "value", "turnover", "amplitude", "pct_change", "chg"]]
     df2 = df.iloc[:, 10:]
-    if (
-        code.startswith("1") or code.startswith("5")
-    ) and end_date == datetime.datetime.now().strftime("%Y%m%d"):
+    if (code.startswith("1") or code.startswith("5")) and end_date == datetime.datetime.now().strftime("%Y%m%d"):
         valuation = df2.iloc[-1, -2]  # 实时估值
         print(f"实时估值{valuation}")
     return df1
 
 
 def etf_history(fund_code: str, page: int = 1):
-    url = (
-        f"https://fundf10.eastmoney.com/F10DataApi.aspx?"
-        f"type=lsjz&code={fund_code}&page={page}&per=20"
-    )
+    url = f"https://fundf10.eastmoney.com/F10DataApi.aspx?" f"type=lsjz&code={fund_code}&page={page}&per=20"
     headers = {"User-Agent": "Mozilla/5.0"}
     r = requests.get(url, headers=headers)
     r.encoding = "utf-8"
@@ -209,28 +154,15 @@ def stock_data_em_needed(code: str, n: int = -1):
     ]
     """
     today_date = datetime.datetime.now().strftime("%Y%m%d")
-    start_date = (
-        "19900101"
-        if n == -1
-        else str(int(today_date[0:4]) - n) + today_date[4:6] + "01"
-    )
+    start_date = "19900101" if n == -1 else str(int(today_date[0:4]) - n) + today_date[4:6] + "01"
     a = stock_history_data_em(code, start_date, today_date)
     b = stock_history_data_em(code, start_date, today_date, adjust="hfq")
     if a.empty or b.empty:
         return pd.DataFrame()
     b = b[["date", "open", "close", "high", "low"]]
-    b = b.rename(
-        columns={
-            "open": "hfq_open",
-            "close": "hfq_close",
-            "high": "hfq_high",
-            "low": "hfq_low",
-        }
-    )
+    b = b.rename(columns={"open": "hfq_open", "close": "hfq_close", "high": "hfq_high", "low": "hfq_low"})
     c = a.merge(b, left_on="date", right_on="date")
-    c = c.loc[:, ~c.columns.duplicated()].drop_duplicates(
-        subset=["date", "close"],
-    )
+    c = c.loc[:, ~c.columns.duplicated()].drop_duplicates(subset=["date", "close"])
     c = c.dropna().reset_index()
     c["v"] = (c["high"] + c["low"] + c["close"]) * c["volume"] / 3
     c["p"] = abs(c["v"] - c["value"]) / c["v"]
@@ -265,12 +197,8 @@ def stock_data_em_needed(code: str, n: int = -1):
 # pct_change/涨跌幅=(close-pre_close)/pre_close
 # turnover/换手率=成交量/流通股本(outstanding_share)
 if __name__ == "__main__":
-    temp_path_stock_history_em = os.path.join(
-        os.path.dirname(__file__), "stock_history_em.csv"
-    )
-    temp_path_stock_history_needed = os.path.join(
-        os.path.dirname(__file__), "stock_history_needed.csv"
-    )
+    temp_path_stock_history_em = os.path.join(os.path.dirname(__file__), "stock_history_em.csv")
+    temp_path_stock_history_needed = os.path.join(os.path.dirname(__file__), "stock_history_needed.csv")
     # # 东方财富
     code = "600001"
     # stock_history_data_em_df = stock_history_data_em(code,start_date="",period='day', adjust='') #159915 510050  002884 300750

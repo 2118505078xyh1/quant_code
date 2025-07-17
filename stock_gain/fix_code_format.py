@@ -35,9 +35,7 @@ def fix_code_format_in_partitions():
             # a. 读取整个分区的数据
             df = pd.read_parquet(partition_path, engine="pyarrow")
             if "code" not in df.columns:
-                tqdm.write(
-                    f"警告: 分区 {os.path.basename(partition_path)} 中没有 'code' 列，已跳过。"
-                )
+                tqdm.write(f"警告: 分区 {os.path.basename(partition_path)} 中没有 'code' 列，已跳过。")
                 continue
             # b. 检查是否需要修复
             #    高效检查：如果所有代码的长度都是6，则无需修复
@@ -66,9 +64,7 @@ def fix_code_format_in_partitions():
 
             #    将修复好的单个文件移动到新的分区目录中
             #    Parquet数据集通常期望分区目录下有一个或多个文件
-            final_file_name = os.path.basename(temp_file_path).replace(
-                "fixed_partition", "data"
-            )
+            final_file_name = os.path.basename(temp_file_path).replace("fixed_partition", "data")
             shutil.move(temp_file_path, os.path.join(partition_path, final_file_name))
 
         except Exception as e:

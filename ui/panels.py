@@ -195,15 +195,11 @@ def create_backtest_panel(parent):
     layout_strategy = QtWidgets.QVBoxLayout(group_strategy)
     parent.bt_strategy_combo = QtWidgets.QComboBox()
     parent.bt_strategy_combo.addItems(["双均线策略", "单均线策略"])
-    parent.bt_strategy_combo.currentIndexChanged.connect(
-        parent.update_bt_strategy_params_ui
-    )
+    parent.bt_strategy_combo.currentIndexChanged.connect(parent.update_bt_strategy_params_ui)
     layout_strategy.addWidget(parent.bt_strategy_combo)
 
     parent.bt_strategy_params_container = QtWidgets.QWidget()
-    parent.bt_strategy_params_layout = QtWidgets.QVBoxLayout(
-        parent.bt_strategy_params_container
-    )
+    parent.bt_strategy_params_layout = QtWidgets.QVBoxLayout(parent.bt_strategy_params_container)
     layout_strategy.addWidget(parent.bt_strategy_params_container)
     layout.addWidget(group_strategy)
 

@@ -79,19 +79,7 @@ if os.path.exists(data_path2):
         print(f"路径{data_path2}的文件为空文件")
     else:
         df["code"] = df["code"].astype(str).str.zfill(6)
-        df = df[
-            [
-                "报告期",
-                "code",
-                "净资产收益率",
-                "净利润",
-                "扣非净利润",
-                "销售毛利率",
-                "营业总收入",
-                "每股经营现金流",
-                "资产负债率",
-            ]
-        ]
+        df = df[["报告期", "code", "净资产收益率", "净利润", "扣非净利润", "销售毛利率", "营业总收入", "每股经营现金流", "资产负债率"]]
         print(df.head(2))
         # 注册视图view
         con.register("tmp_df", df)

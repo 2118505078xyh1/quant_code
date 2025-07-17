@@ -9,10 +9,7 @@ class MyStrategy(bt.Strategy):
     主策略程序
     """
 
-    params = (
-        ("maperiod", 21),
-        ("printlog", True),
-    )  # 全局设定交易策略的参数, maperiod是 MA 均值的长度
+    params = (("maperiod", 21), ("printlog", True))  # 全局设定交易策略的参数, maperiod是 MA 均值的长度
 
     def __init__(self):
         """
@@ -25,9 +22,7 @@ class MyStrategy(bt.Strategy):
         self.buy_comm = None
         self.size = None
         # 添加均线指标
-        self.sma1 = bt.indicators.SimpleMovingAverage(
-            self.datas[0], period=self.params.maperiod
-        )
+        self.sma1 = bt.indicators.SimpleMovingAverage(self.datas[0], period=self.params.maperiod)
         self.sma2 = bt.indicators.SimpleMovingAverage(self.datas[0], period=5)
         # ExponentialMovingAverage,WeightedMovingAverage
 
@@ -125,11 +120,7 @@ class MyStrategy(bt.Strategy):
         """
         回测结束后输出结果
         """
-        self.log(
-            "(MA均线: %2d日) 期末总资金 %.2f"
-            % (self.params.maperiod, self.broker.getvalue()),
-            do_print=True,
-        )
+        self.log("(MA均线: %2d日) 期末总资金 %.2f" % (self.params.maperiod, self.broker.getvalue()), do_print=True)
 
 
 def get_stock_df(txt):
@@ -139,18 +130,9 @@ def get_stock_df(txt):
     stock_df = pd.read_csv(txt)
     stock_df = stock_df.iloc[:, :7]  # 获取前 7 列
     del stock_df["股票代码"]  # 处理字段命名，以符合 Backtrader 的要求
-    stock_df.columns = [
-        "date",
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-    ]
+    stock_df.columns = ["date", "open", "close", "high", "low", "volume"]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
-    stock_df.index = pd.to_datetime(
-        stock_df["date"],
-    )
+    stock_df.index = pd.to_datetime(stock_df["date"])
     return stock_df
 
 
@@ -161,9 +143,7 @@ def get_index_df(txt):
     stock_df = pd.read_csv(txt)
     stock_df = stock_df.iloc[:, :6]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
-    stock_df.index = pd.to_datetime(
-        stock_df["date"],
-    )
+    stock_df.index = pd.to_datetime(stock_df["date"])
     return stock_df
 
 
@@ -190,9 +170,7 @@ if __name__ == "__main__":
 
     start_date = datetime(2025, 1, 1)  # 回测开始时间
     end_date = datetime(2030, 1, 1)  # 回测结束时间
-    data = bt.feeds.PandasData(
-        dataname=stock_df, fromdate=start_date, todate=end_date
-    )  # 加载数据
+    data = bt.feeds.PandasData(dataname=stock_df, fromdate=start_date, todate=end_date)  # 加载数据
     cerebro.adddata(data)  # 将数据传入回测系统
 
     cerebro.addstrategy(MyStrategy)  # 将交易策略加载到回测系统中
@@ -203,9 +181,7 @@ if __name__ == "__main__":
 
     port_value = cerebro.broker.getvalue()  # 获取回测结束后的总资金
     pnl = port_value - start_cash  # 盈亏统计
-    print(
-        f"初始资金: {start_cash}\n回测期间：{start_date.strftime('%Y%m%d')}:{end_date.strftime('%Y%m%d')}"
-    )
+    print(f"初始资金: {start_cash}\n回测期间：{start_date.strftime('%Y%m%d')}:{end_date.strftime('%Y%m%d')}")
     print(f"总资金: {round(port_value, 2)}")
     print(f"净收益: {round(pnl, 2)}")
 

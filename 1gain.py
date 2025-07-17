@@ -16,10 +16,4 @@ pd1 = pd1[-420:]
 pd2 = pd2[-420:]
 pd3 = pd3[-420:]
 pd4 = pd4[-420:]
-print(
-    pd0.describe(),
-    pd1.describe(),
-    pd2.describe(),
-    pd3.describe(),
-    pd4.describe(),
-)
+print(pd0.describe(), pd1.describe(), pd2.describe(), pd3.describe(), pd4.describe())

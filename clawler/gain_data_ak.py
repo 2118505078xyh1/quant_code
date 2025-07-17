@@ -9,17 +9,8 @@ def index_to_txt(name_str, path):
     index_global = index_global.iloc[:, :8]
     del index_global["代码"]
     del index_global["名称"]
-    index_global.columns = [
-        "date",
-        "open",
-        "close",
-        "high",
-        "low",
-        "vamplitude ",
-    ]
-    index_global["date"] = pd.to_datetime(
-        index_global["date"],
-    )
+    index_global.columns = ["date", "open", "close", "high", "low", "vamplitude "]
+    index_global["date"] = pd.to_datetime(index_global["date"])
     index_global.set_index("date")
     start_date = str(index_global.iloc[0]["date"]).replace("-", "")
     end_date = str(index_global.iloc[-1]["date"]).replace("-", "")
@@ -30,31 +21,14 @@ def index_to_txt(name_str, path):
 
 
 def stock_zh_to_txt(str_stock):
-    stock_zh_df = ak.stock_zh_a_hist(
-        symbol=str_stock,
-        period="daily",
-        start_date="",
-        end_date="20300101",
-        adjust="qfq",
-    )
+    stock_zh_df = ak.stock_zh_a_hist(symbol=str_stock, period="daily", start_date="", end_date="20300101", adjust="qfq")
     stock_zh_df = stock_zh_df.iloc[:, :8]
     # stock_zh_df.columns = ['vamplitude ',]
     stock_zh_df.rename(
-        columns={
-            "日期": "date",
-            "股票代码": "code",
-            "开盘": "open",
-            "收盘": "close",
-            "最高": "high",
-            "最低": "low",
-            "成交量": "volume",
-            "成交额": "amount",
-        },
+        columns={"日期": "date", "股票代码": "code", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
         inplace=True,
     )
-    stock_zh_df["date"] = pd.to_datetime(
-        stock_zh_df["date"],
-    )
+    stock_zh_df["date"] = pd.to_datetime(stock_zh_df["date"])
     stock_zh_df.set_index("date")
     stock_zh_df.to_csv(f"<data_root>/股票/{str_stock}.csv", index=False)
 
@@ -127,13 +101,7 @@ path_dir = "<data_root>/股指/"
 
 # etf
 str_etf = "510050"
-fund_etf_hist_em_df = ak.fund_etf_hist_em(
-    symbol=str_etf,
-    period="daily",
-    start_date="20000101",
-    end_date="20230201",
-    adjust="qfq",
-)
+fund_etf_hist_em_df = ak.fund_etf_hist_em(symbol=str_etf, period="daily", start_date="20000101", end_date="20230201", adjust="qfq")
 print(fund_etf_hist_em_df)
 fund_etf_hist_em_df.to_csv(f"<data_root>/etf/{str_etf}.csv", index=False)
 # 获取沪深300历史交易数据

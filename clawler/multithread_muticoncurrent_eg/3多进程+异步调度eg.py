@@ -8,9 +8,7 @@ import time
 def fetch_stock_daily(symbol, start_date="20220531", end_date="20231027", adjust=""):
     """阻塞函数：抓取单只股票数据"""
     try:
-        df = ak.stock_zh_a_daily(
-            symbol=symbol, start_date=start_date, end_date=end_date, adjust=adjust
-        )
+        df = ak.stock_zh_a_daily(symbol=symbol, start_date=start_date, end_date=end_date, adjust=adjust)
         df["code"] = symbol
         return df
     except Exception as e:

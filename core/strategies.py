@@ -23,14 +23,8 @@ class SingleMAStrategy(BaseStrategy):
         if pd.isna(data_row[ma_col]) or pd.isna(data_row["prev_close"]):
             return None
 
-        is_cross_up = (
-            data_row["prev_close"] < data_row[f"prev_{ma_col}"]
-            and data_row["Close"] > data_row[ma_col]
-        )
-        is_cross_down = (
-            data_row["prev_close"] > data_row[f"prev_{ma_col}"]
-            and data_row["Close"] < data_row[ma_col]
-        )
+        is_cross_up = data_row["prev_close"] < data_row[f"prev_{ma_col}"] and data_row["Close"] > data_row[ma_col]
+        is_cross_down = data_row["prev_close"] > data_row[f"prev_{ma_col}"] and data_row["Close"] < data_row[ma_col]
 
         if position == 0 and is_cross_up:
             return "buy"
@@ -57,15 +51,9 @@ class DoubleMAStrategy(BaseStrategy):
         ):
             return None
 
-        is_golden_cross = (
-            data_row[f"prev_{short_ma_col}"] <= data_row[f"prev_{long_ma_col}"]
-            and data_row[short_ma_col] > data_row[long_ma_col]
-        )
+        is_golden_cross = data_row[f"prev_{short_ma_col}"] <= data_row[f"prev_{long_ma_col}"] and data_row[short_ma_col] > data_row[long_ma_col]
 
-        is_death_cross = (
-            data_row[f"prev_{short_ma_col}"] >= data_row[f"prev_{long_ma_col}"]
-            and data_row[short_ma_col] < data_row[long_ma_col]
-        )
+        is_death_cross = data_row[f"prev_{short_ma_col}"] >= data_row[f"prev_{long_ma_col}"] and data_row[short_ma_col] < data_row[long_ma_col]
 
         if position == 0 and is_golden_cross:
             return "buy"

@@ -26,41 +26,16 @@ def fetch_single_stock(code, start_date, end_date):
     """
     for attempt in range(MAX_RETRIES):
         try:
-            stock_df = ak.stock_zh_a_hist(
-                symbol=code,
-                period="daily",
-                start_date=start_date,
-                end_date=end_date,
-                adjust="qfq",
-            )
+            stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date=start_date, end_date=end_date, adjust="qfq")
             time.sleep(random.uniform(0.05, 0.1))  # 保持礼貌的请求间隔
             if not stock_df.empty:
                 stock_df.rename(
-                    columns={
-                        "日期": "date",
-                        "开盘": "open",
-                        "收盘": "close",
-                        "最高": "high",
-                        "最低": "low",
-                        "成交量": "volume",
-                        "成交额": "amount",
-                    },
+                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
                     inplace=True,
                 )
                 stock_df["code"] = code
-                required_cols = [
-                    "date",
-                    "code",
-                    "open",
-                    "high",
-                    "low",
-                    "close",
-                    "volume",
-                    "amount",
-                ]
-                return stock_df[
-                    [col for col in required_cols if col in stock_df.columns]
-                ]
+                required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
+                return stock_df[[col for col in required_cols if col in stock_df.columns]]
             return None  # 股票存在但该时段无数据
         except Exception as e:
             if attempt == MAX_RETRIES - 1:
@@ -96,15 +71,10 @@ def update_recent_data_sync_robust():
 
     # 3. 分块下载
     stock_codes_list = sorted(list(all_stock_codes))
-    code_parts = [
-        stock_codes_list[i : i + PART_SIZE]
-        for i in range(0, len(stock_codes_list), PART_SIZE)
-    ]
+    code_parts = [stock_codes_list[i : i + PART_SIZE] for i in range(0, len(stock_codes_list), PART_SIZE)]
 
     for i, part_codes in enumerate(tqdm(code_parts, desc="处理分块进度")):
-        part_file_path = os.path.join(
-            TEMP_DOWNLOAD_PARTS_DIR, f"download_part_{i}.parquet"
-        )
+        part_file_path = os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f"download_part_{i}.parquet")
 
         # 实现断点续传：如果分块文件已存在，则跳过
         if os.path.exists(part_file_path):
@@ -125,19 +95,13 @@ def update_recent_data_sync_robust():
     print("\n第一轮下载完成，开始检查并重新下载失败的股票...")
 
     # a. 从已保存的分块中，找出所有成功下载的股票代码
-    part_files = [
-        os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f)
-        for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR)
-        if f.endswith(".parquet")
-    ]
+    part_files = [os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f) for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR) if f.endswith(".parquet")]
     if not part_files:
         print("未能获取任何近期数据，更新流程结束。")
         return
 
     downloaded_dfs = [pd.read_parquet(file, columns=["code"]) for file in part_files]
-    downloaded_codes = set(
-        pd.concat(downloaded_dfs, ignore_index=True)["code"].unique()
-    )
+    downloaded_codes = set(pd.concat(downloaded_dfs, ignore_index=True)["code"].unique())
 
     # b. 找出失败的股票代码
     failed_codes = sorted(list(all_stock_codes - downloaded_codes))
@@ -152,26 +116,16 @@ def update_recent_data_sync_robust():
 
         if failed_data:
             failed_df = pd.concat(failed_data, ignore_index=True)
-            failed_file_path = os.path.join(
-                TEMP_DOWNLOAD_PARTS_DIR, "failed_fix_part.parquet"
-            )
-            failed_df.to_parquet(
-                failed_file_path, engine="pyarrow", compression="snappy"
-            )
+            failed_file_path = os.path.join(TEMP_DOWNLOAD_PARTS_DIR, "failed_fix_part.parquet")
+            failed_df.to_parquet(failed_file_path, engine="pyarrow", compression="snappy")
             print("失败的股票已重新下载并保存。")
     else:
         print("所有股票均已成功下载。")
 
     # 5. 从所有分块文件中加载数据（包括补救的）
     print("开始从所有临时分块中加载数据...")
-    all_part_files = [
-        os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f)
-        for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR)
-        if f.endswith(".parquet")
-    ]
-    all_new_data_list = [
-        pd.read_parquet(file) for file in tqdm(all_part_files, desc="合并下载分块")
-    ]
+    all_part_files = [os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f) for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR) if f.endswith(".parquet")]
+    all_new_data_list = [pd.read_parquet(file) for file in tqdm(all_part_files, desc="合并下载分块")]
     recent_df = pd.concat(all_new_data_list, ignore_index=True)
     recent_df["date"] = pd.to_datetime(recent_df["date"])
 
@@ -199,9 +153,7 @@ def atomic_write_to_db(recent_df, data_root, temp_update_root):
     print("开始将新数据与旧数据合并到【更新临时目录】中...")
     recent_df["year"] = recent_df["date"].dt.year
     recent_df["month"] = recent_df["date"].dt.month
-    unique_partitions = (
-        recent_df[["year", "month"]].drop_duplicates().to_records(index=False)
-    )
+    unique_partitions = recent_df[["year", "month"]].drop_duplicates().to_records(index=False)
 
     for year, month in tqdm(unique_partitions, desc="处理待更新分区"):
         partition_path = os.path.join(data_root, f"year={year}", f"month={month}")
@@ -210,19 +162,13 @@ def atomic_write_to_db(recent_df, data_root, temp_update_root):
         except FileNotFoundError:
             existing_df = pd.DataFrame()
 
-        new_data_for_month = recent_df[
-            (recent_df["year"] == year) & (recent_df["month"] == month)
-        ]
+        new_data_for_month = recent_df[(recent_df["year"] == year) & (recent_df["month"] == month)]
         combined_df = pd.concat([existing_df, new_data_for_month], ignore_index=True)
         combined_df.sort_values(by=["code", "date"], inplace=True)
         combined_df.drop_duplicates(subset=["code", "date"], keep="last", inplace=True)
 
         combined_df.to_parquet(
-            temp_update_root,
-            engine="pyarrow",
-            compression="snappy",
-            partition_cols=["year", "month"],
-            existing_data_behavior="overwrite_or_ignore",
+            temp_update_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
         )
 
     print("开始用新分区替换旧分区...")
@@ -274,64 +220,36 @@ def update_main_sync():
         return
 
     stock_codes_list = sorted(list(all_stock_codes))
-    code_parts = [
-        stock_codes_list[i : i + PART_SIZE]
-        for i in range(0, len(stock_codes_list), PART_SIZE)
-    ]
+    code_parts = [stock_codes_list[i : i + PART_SIZE] for i in range(0, len(stock_codes_list), PART_SIZE)]
 
     for i, part_codes in enumerate(tqdm(code_parts, desc="处理分块进度")):
-        part_file_path = os.path.join(
-            TEMP_DOWNLOAD_PARTS_DIR, f"download_part_{i}.parquet"
-        )
+        part_file_path = os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f"download_part_{i}.parquet")
         if os.path.exists(part_file_path):
             continue
         part_data = [
-            df
-            for code in tqdm(part_codes, desc=f"下载分块 {i+1}", leave=False)
-            if (df := fetch_single_stock(code, start_date_str, end_date_str))
-            is not None
+            df for code in tqdm(part_codes, desc=f"下载分块 {i+1}", leave=False) if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None
         ]
         if part_data:
             pd.concat(part_data, ignore_index=True).to_parquet(part_file_path)
 
     # 4. 查漏补缺
     print("\n第一轮下载完成，开始查漏补缺...")
-    part_files = [
-        os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f)
-        for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR)
-        if f.endswith(".parquet")
-    ]
+    part_files = [os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f) for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR) if f.endswith(".parquet")]
     if not part_files:
         print("未能获取任何数据。")
         return
-    downloaded_codes = set(
-        pd.concat([pd.read_parquet(f, columns=["code"]) for f in part_files])[
-            "code"
-        ].unique()
-    )
+    downloaded_codes = set(pd.concat([pd.read_parquet(f, columns=["code"]) for f in part_files])["code"].unique())
     failed_codes = sorted(list(all_stock_codes - downloaded_codes))
 
     if failed_codes:
         print(f"发现 {len(failed_codes)} 只失败的股票，开始补救...")
-        failed_data = [
-            df
-            for code in tqdm(failed_codes, desc="补救下载")
-            if (df := fetch_single_stock(code, start_date_str, end_date_str))
-            is not None
-        ]
+        failed_data = [df for code in tqdm(failed_codes, desc="补救下载") if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None]
         if failed_data:
-            pd.concat(failed_data).to_parquet(
-                os.path.join(TEMP_DOWNLOAD_PARTS_DIR, "failed_fix_part.parquet")
-            )
+            pd.concat(failed_data).to_parquet(os.path.join(TEMP_DOWNLOAD_PARTS_DIR, "failed_fix_part.parquet"))
 
     # 5. 加载所有数据
-    all_part_files = [
-        os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f)
-        for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR)
-    ]
-    recent_df = pd.concat(
-        [pd.read_parquet(f) for f in tqdm(all_part_files, desc="合并所有分块")]
-    ).drop_duplicates()
+    all_part_files = [os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f) for f in os.listdir(TEMP_DOWNLOAD_PARTS_DIR)]
+    recent_df = pd.concat([pd.read_parquet(f) for f in tqdm(all_part_files, desc="合并所有分块")]).drop_duplicates()
 
     # 6. 原子写入
     atomic_write_to_db(recent_df, DATA_ROOT, TEMP_UPDATE_ROOT)

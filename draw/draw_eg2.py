@@ -9,9 +9,7 @@ x = np.linspace(0, 10, 1000)
 y = np.sin(x)
 
 # === 5. bokeh ===
-p_bokeh = figure(
-    title="5. bokeh", x_axis_label="x", y_axis_label="sin(x)", width=800, height=300
-)
+p_bokeh = figure(title="5. bokeh", x_axis_label="x", y_axis_label="sin(x)", width=800, height=300)
 p_bokeh.line(x, y, line_width=2)
 
 # show(p_bokeh)

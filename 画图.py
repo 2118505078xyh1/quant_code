@@ -116,78 +116,34 @@ def plot_stock_with_interactive_indicators(df, buy_idx, sell_idx):
 
     # 准备K线图数据
     ohlc = df[["x", "Open", "High", "Low", "Close"]].values
-    candlestick_ohlc(
-        ax_main, ohlc, width=0.6, colorup="red", colordown="green", alpha=0.8
-    )
+    candlestick_ohlc(ax_main, ohlc, width=0.6, colorup="red", colordown="green", alpha=0.8)
 
     # 绘制均线、布林带和唐奇安通道
     ax_main.plot(df["x"], df["sma_short"], color="green", label="SMA 2", linewidth=1)
     ax_main.plot(df["x"], df["sma_long"], color="red", label="SMA 22", linewidth=1)
-    ax_main.plot(
-        df["x"], df["boll_upper"], "--", color="purple", label="Boll 上轨", linewidth=1
-    )
-    ax_main.plot(
-        df["x"], df["boll_mid"], "-", color="gray", label="Boll 中轨", linewidth=1
-    )
-    ax_main.plot(
-        df["x"], df["boll_lower"], "--", color="purple", label="Boll 下轨", linewidth=1
-    )
-    ax_main.plot(
-        df["x"],
-        df["donchian_upper"],
-        ":",
-        color="teal",
-        label="Donchian 上轨",
-        linewidth=1.2,
-    )
-    ax_main.plot(
-        df["x"],
-        df["donchian_lower"],
-        ":",
-        color="teal",
-        label="Donchian 下轨",
-        linewidth=1.2,
-    )
+    ax_main.plot(df["x"], df["boll_upper"], "--", color="purple", label="Boll 上轨", linewidth=1)
+    ax_main.plot(df["x"], df["boll_mid"], "-", color="gray", label="Boll 中轨", linewidth=1)
+    ax_main.plot(df["x"], df["boll_lower"], "--", color="purple", label="Boll 下轨", linewidth=1)
+    ax_main.plot(df["x"], df["donchian_upper"], ":", color="teal", label="Donchian 上轨", linewidth=1.2)
+    ax_main.plot(df["x"], df["donchian_lower"], ":", color="teal", label="Donchian 下轨", linewidth=1.2)
 
     # 标记买卖点
     for idx in buy_idx:
         y = df.loc[idx, "Low"]
-        ax_main.text(
-            df.loc[idx, "x"],
-            y * 0.99,
-            "B",
-            color="magenta",
-            fontsize=12,
-            fontweight="bold",
-            ha="center",
-            va="top",
-        )
+        ax_main.text(df.loc[idx, "x"], y * 0.99, "B", color="magenta", fontsize=12, fontweight="bold", ha="center", va="top")
     for idx in sell_idx:
         y = df.loc[idx, "High"]
-        ax_main.text(
-            df.loc[idx, "x"],
-            y * 1.01,
-            "S",
-            color="cyan",
-            fontsize=12,
-            fontweight="bold",
-            ha="center",
-            va="bottom",
-        )
+        ax_main.text(df.loc[idx, "x"], y * 1.01, "S", color="cyan", fontsize=12, fontweight="bold", ha="center", va="bottom")
 
     # 主图设置
     ax_main.set_ylabel("价格")
     ax_main.legend(loc="upper left", ncol=3, fontsize=9)
     ax_main.grid(True, linestyle="--", alpha=0.5)
-    ax_main.tick_params(
-        axis="x", labelbottom=False
-    )  # 隐藏主图的X轴标签，由最下方的图显示
+    ax_main.tick_params(axis="x", labelbottom=False)  # 隐藏主图的X轴标签，由最下方的图显示
 
     # 在主图标题位置预留一个文本对象，用于后续显示交互数据
     # 使用fig.suptitle可以在整个画布上添加标题，位置更灵活
-    info_text = fig.suptitle(
-        "股票 K 线与指标分析\n(将鼠标悬停在图表上查看详细数据)", fontsize=16, y=0.98
-    )
+    info_text = fig.suptitle("股票 K 线与指标分析\n(将鼠标悬停在图表上查看详细数据)", fontsize=16, y=0.98)
 
     # 3. --- 指标子图 (代码优化：使用循环创建) ---
     # 定义指标信息：(列名, Y轴标签, [绘图参数字典列表])
@@ -231,26 +187,12 @@ def plot_stock_with_interactive_indicators(df, buy_idx, sell_idx):
             if plot_type == "bar":
                 if key == "Volume":
                     # 成交量柱状图颜色根据涨跌决定
-                    colors = [
-                        "red" if c >= o else "green"
-                        for c, o in zip(df["Close"], df["Open"])
-                    ]
+                    colors = ["red" if c >= o else "green" for c, o in zip(df["Close"], df["Open"])]
                     ax.bar(df["x"], df[key], color=colors, alpha=0.7)
                 else:  # MACD hist
-                    ax.bar(
-                        df["x"],
-                        df[key],
-                        color=plot_info.get("color", "grey"),
-                        alpha=plot_info.get("alpha", 0.5),
-                    )
+                    ax.bar(df["x"], df[key], color=plot_info.get("color", "grey"), alpha=plot_info.get("alpha", 0.5))
             else:  # line plot
-                ax.plot(
-                    df["x"],
-                    df[key],
-                    color=plot_info.get("color"),
-                    label=plot_info.get("label"),
-                    linewidth=1.2,
-                )
+                ax.plot(df["x"], df[key], color=plot_info.get("color"), label=plot_info.get("label"), linewidth=1.2)
 
         # 添加水平线 (RSI, CCI)
         if name == "rsi":
@@ -274,18 +216,13 @@ def plot_stock_with_interactive_indicators(df, buy_idx, sell_idx):
     last_ax = all_axes[-1]
     tick_indices = np.linspace(0, len(df["x"]) - 1, 10, dtype=int)
     last_ax.set_xticks(df["x"][tick_indices])
-    last_ax.set_xticklabels(
-        df["Date"].dt.strftime("%Y-%m-%d")[tick_indices], rotation=30, ha="right"
-    )
+    last_ax.set_xticklabels(df["Date"].dt.strftime("%Y-%m-%d")[tick_indices], rotation=30, ha="right")
     last_ax.set_xlabel("日期", fontsize=12)
 
     # 4. --- 交互功能实现 ---
 
     # 创建一个列表，用于存放所有子图上的垂直线对象
-    cursor_lines = [
-        ax.axvline(x=df["x"].iloc[0], color="k", linewidth=0.8, linestyle="--")
-        for ax in all_axes
-    ]
+    cursor_lines = [ax.axvline(x=df["x"].iloc[0], color="k", linewidth=0.8, linestyle="--") for ax in all_axes]
 
     def on_mouse_move(event):
         # 检查鼠标事件是否发生在任何一个子图内
@@ -331,9 +268,7 @@ def plot_stock_with_interactive_indicators(df, buy_idx, sell_idx):
     fig.canvas.mpl_connect("motion_notify_event", on_mouse_move)
 
     # 5. --- 最终调整与显示 ---
-    plt.subplots_adjust(
-        top=0.92, bottom=0.08, left=0.05, right=0.98
-    )  # 调整布局，为标题和标签留出空间
+    plt.subplots_adjust(top=0.92, bottom=0.08, left=0.05, right=0.98)  # 调整布局，为标题和标签留出空间
     plt.show()
 
 
@@ -354,25 +289,13 @@ if __name__ == "__main__":
             "日期": dates,
             "开盘": np.random.uniform(10, 11, 200).cumsum() + 100,
             "收盘": np.random.uniform(-0.5, 0.5, 200).cumsum() + 105,
-            "最高": np.random.uniform(0, 0.5, 200)
-            + np.maximum(105, np.random.uniform(-0.5, 0.5, 200).cumsum() + 105),
-            "最低": np.random.uniform(-0.5, 0, 200)
-            + np.minimum(105, np.random.uniform(-0.5, 0.5, 200).cumsum() + 105),
+            "最高": np.random.uniform(0, 0.5, 200) + np.maximum(105, np.random.uniform(-0.5, 0.5, 200).cumsum() + 105),
+            "最低": np.random.uniform(-0.5, 0, 200) + np.minimum(105, np.random.uniform(-0.5, 0.5, 200).cumsum() + 105),
             "成交量": np.random.randint(100000, 1000000, 200),
         }
         df = pd.DataFrame(data)
 
-    df.rename(
-        columns={
-            "日期": "Date",
-            "开盘": "Open",
-            "最高": "High",
-            "最低": "Low",
-            "收盘": "Close",
-            "成交量": "Volume",
-        },
-        inplace=True,
-    )
+    df.rename(columns={"日期": "Date", "开盘": "Open", "最高": "High", "最低": "Low", "收盘": "Close", "成交量": "Volume"}, inplace=True)
 
     # 计算均线与指标
     df["sma_short"] = df["Close"].rolling(window=2).mean()
@@ -410,12 +333,8 @@ if __name__ == "__main__":
 
     # 将全局的买卖点索引转换为局部索引 (相对于 df_plot)
     start_idx = df.index.get_loc(df_plot.index[0])
-    buy_idx_local = [
-        i - start_idx for i in buy_idx if start_idx <= i < start_idx + len(df_plot)
-    ]
-    sell_idx_local = [
-        i - start_idx for i in sell_idx if start_idx <= i < start_idx + len(df_plot)
-    ]
+    buy_idx_local = [i - start_idx for i in buy_idx if start_idx <= i < start_idx + len(df_plot)]
+    sell_idx_local = [i - start_idx for i in sell_idx if start_idx <= i < start_idx + len(df_plot)]
 
     # 再次重置索引，确保 df_plot 的索引从0开始，与 'x' 列对应
     df_plot.reset_index(drop=True, inplace=True)

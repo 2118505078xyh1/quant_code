@@ -26,9 +26,7 @@ class Cerebro:
         self.html_path = html_path
         self.init_time = time_init
         self.strategy_class = strategy_class  # 存储策略类，例如 SimpleMAStrategy
-        self.strategy_params = (
-            strategy_params  # 存储策略参数字典，例如 {'maperiod': 30}
-        )
+        self.strategy_params = strategy_params  # 存储策略参数字典，例如 {'maperiod': 30}
         self.isdraw = isdraw
         self.init_cash = cash
         self.init_comm = commission
@@ -56,34 +54,15 @@ class Cerebro:
         self.df["TR"] = (
             self.df[["high", "low", "pre_close"]]
             .copy()
-            .apply(
-                lambda row: max(
-                    row["high"] - row["low"],
-                    abs(row["high"] - row["pre_close"]),
-                    abs(row["low"] - row["pre_close"]),
-                ),
-                axis=1,
-            )
+            .apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
         )  # 计算真实波动范围TR（用于ATR）
-        self.df[f"ATR{atr_period}"] = (
-            self.df["TR"].rolling(atr_period).mean().shift(1)
-        )  # 计算ATR
+        self.df[f"ATR{atr_period}"] = self.df["TR"].rolling(atr_period).mean().shift(1)  # 计算ATR
         # 唐奇安通道（入场与出场信号线）
-        self.df[f"donchian_H{entry_period}"] = (
-            self.df["high"].rolling(entry_period).max().shift(1)
-        )  # 入场上轨
-        self.df[f"donchian_L{entry_period}"] = (
-            self.df["low"].rolling(entry_period).min().shift(1)
-        )  # 入场下轨
-        self.df[f"donchian_H{exit_period}"] = (
-            self.df["high"].rolling(exit_period).max().shift(1)
-        )  # 出场上轨
-        self.df[f"donchian_L{exit_period}"] = (
-            self.df["low"].rolling(exit_period).min().shift(1)
-        )  # 出场下轨
-        self.df[f"SMA{ma_period}"] = (
-            self.df["close"].rolling(ma_period).mean().shift(1)
-        )  # 计算长期趋势均线
+        self.df[f"donchian_H{entry_period}"] = self.df["high"].rolling(entry_period).max().shift(1)  # 入场上轨
+        self.df[f"donchian_L{entry_period}"] = self.df["low"].rolling(entry_period).min().shift(1)  # 入场下轨
+        self.df[f"donchian_H{exit_period}"] = self.df["high"].rolling(exit_period).max().shift(1)  # 出场上轨
+        self.df[f"donchian_L{exit_period}"] = self.df["low"].rolling(exit_period).min().shift(1)  # 出场下轨
+        self.df[f"SMA{ma_period}"] = self.df["close"].rolling(ma_period).mean().shift(1)  # 计算长期趋势均线
         self.df["pre_low"] = self.df["low"].shift(1)
         self.df = self.df[self.start_date : self.end_date]
         self.df.reset_index(inplace=True)
@@ -117,9 +96,7 @@ class Cerebro:
         if self.first_position == 0:
             self.first_position = self.position
             self.first_cash = round(self.cash, 5)
-        self.history.append(
-            f"{date}: buy {self.position}股@ { self.buy_price:.2f}价格, 手续费 {buy_comm:.2f}, 收盘后净值 {self.value:.2f}"
-        )
+        self.history.append(f"{date}: buy {self.position}股@ { self.buy_price:.2f}价格, 手续费 {buy_comm:.2f}, 收盘后净值 {self.value:.2f}")
 
     def _execute_sell(self, i):
         date = self.dates[i]
@@ -130,9 +107,7 @@ class Cerebro:
         sell_comm = self.position * sell_price * self.init_comm
         self.cash += self.position * sell_price - sell_comm
         pnl = (sell_price - self.buy_price) * self.position
-        pnlcomm = (sell_price - self.buy_price) * self.position - (
-            self.buy_price + sell_price
-        ) * self.position * self.init_comm
+        pnlcomm = (sell_price - self.buy_price) * self.position - (self.buy_price + sell_price) * self.position * self.init_comm
         self.pl_list.append(pnlcomm)
         self.value = self.cash
         self.history.append(
@@ -153,15 +128,7 @@ class Cerebro:
             atr = self.ATRs[i]
             low = self.pres_lows[i]
             stop_loss = self.buy_price - 2 * atr
-            signal = strategy.next(
-                self.position,
-                prev_close,
-                entry_donchian_Hs,
-                exit_donchian_Ls,
-                sma,
-                low,
-                stop_loss,
-            )  # 策略信号
+            signal = strategy.next(self.position, prev_close, entry_donchian_Hs, exit_donchian_Ls, sma, low, stop_loss)  # 策略信号
             if signal == "buy":
                 buy_size = int((self.cash * 0.98) / prev_close)
                 self._execute_buy(i, buy_size)
@@ -173,12 +140,8 @@ class Cerebro:
             if i == len(self.df) - 1:
                 date = self.dates[i]
                 date = pd.to_datetime(date).to_pydatetime().date()
-                pnlcomm_last = (
-                    self.closes[i] - self.buy_price
-                ) * self.position - self.buy_price * self.position * self.init_comm
-                self.history.append(
-                    f"{date}: 持有 {self.position}股@{self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}"
-                )
+                pnlcomm_last = (self.closes[i] - self.buy_price) * self.position - self.buy_price * self.position * self.init_comm
+                self.history.append(f"{date}: 持有 {self.position}股@{self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}")
         self.pl_list.append(pnlcomm_last)
         self.print_results()
         self.plot_results()
@@ -186,9 +149,7 @@ class Cerebro:
 
     def print_results(self):
         """打印最终的回测结果和性能指标"""
-        value_df = pd.DataFrame(
-            self.value_curve, columns=["date", "value", "bench_value"]
-        )
+        value_df = pd.DataFrame(self.value_curve, columns=["date", "value", "bench_value"])
         value_df.set_index("date", inplace=True)
         end_value = value_df["value"].iloc[-1]
         end_bench_value = value_df["bench_value"].iloc[-1]
@@ -196,26 +157,16 @@ class Cerebro:
         num_days = (value_df.index[-1] - value_df.index[0]).days
         num_years = num_days / 365.25
         total_return = (end_value / self.init_cash) - 1
-        self.cagr = (
-            ((1 + total_return) ** (1 / num_years)) - 1 if num_years > 0 else 0
-        )  # Compound Annual Growth Rate 复合年增长率,年化收益率
+        self.cagr = ((1 + total_return) ** (1 / num_years)) - 1 if num_years > 0 else 0  # Compound Annual Growth Rate 复合年增长率,年化收益率
         bench_total_return = (end_bench_value / self.init_cash) - 1
-        bench_cagr = (
-            ((1 + bench_total_return) ** (1 / num_years)) - 1 if num_years > 0 else 0
-        )
+        bench_cagr = ((1 + bench_total_return) ** (1 / num_years)) - 1 if num_years > 0 else 0
         excess_cagr = self.cagr - bench_cagr
         rolling_max = value_df["value"].cummax()
         drawdown = (value_df["value"] - rolling_max) / rolling_max
         self.max_drawdown = drawdown.min()
         daily_returns = value_df["value"].pct_change().dropna()
-        self.sharpe_ratio = (
-            (daily_returns.mean() / daily_returns.std(ddof=1)) * np.sqrt(252)
-            if daily_returns.std() != 0
-            else 0
-        )
-        self.calmar_ratio = (
-            -self.cagr / self.max_drawdown if self.max_drawdown != 0 else 0
-        )
+        self.sharpe_ratio = (daily_returns.mean() / daily_returns.std(ddof=1)) * np.sqrt(252) if daily_returns.std() != 0 else 0
+        self.calmar_ratio = -self.cagr / self.max_drawdown if self.max_drawdown != 0 else 0
         trades_time = len(self.pl_list)
         p_list = []
         l_list = []
@@ -226,34 +177,20 @@ class Cerebro:
                 l_list.append(_)
         self.win_ratio = len(p_list) / trades_time if trades_time != 0 else 0
         average_l = -sum(l_list) / len(l_list) if len(l_list) != 0 else 0
-        self.pl_ratio = (
-            ((sum(p_list) / len(p_list) if len(p_list) != 0 else 0) / average_l)
-            if average_l != 0
-            else 0
-        )
+        self.pl_ratio = ((sum(p_list) / len(p_list) if len(p_list) != 0 else 0) / average_l) if average_l != 0 else 0
         trade_frequency = trades_time / num_years  # 交易频率(Trade Frequency)
         score = self.score_strategy()
         diff_t = time.time() - self.init_time
         print(f"\n{'='*20}回测结果及分析{'='*20}")
         print(f"策略名字: {self.strategy_params.get('maperiod', 'N/A')}日SMA均线")
-        print(
-            f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}"
-        )
+        print(f"回测周期: {value_df.index[0].strftime('%Y-%m-%d')} --- {value_df.index[-1].strftime('%Y-%m-%d')}")
         print(f"初始总资金: {self.init_cash:.2f}\t\t最终总资金: {end_value:.2f}")
         print(f"净盈亏: {pnl_comm:.2f}\t\t回测用时: {diff_t:.2f}s")
         print(f"总收益率: {total_return:.2%}\t\t年化收益率(CAGR): {self.cagr:.2%}")
-        print(
-            f"基准总收益率: {bench_total_return:.2%}\t\t基准年化收益率: {bench_cagr:.2%}"
-        )
-        print(
-            f"超额年化收益率: {excess_cagr:.2%}\t\t最大回撤(max_dd): {self.max_drawdown:.2%}"
-        )
-        print(
-            f"夏普比率(sharpe): {self.sharpe_ratio:.2f}\t\t卡玛比率(calmar): {self.calmar_ratio:.2f}"
-        )
-        print(
-            f"盈亏比(pl_ratio): {self.pl_ratio:.2f}\t\t胜率(win_ratio): {self.win_ratio:.2%}"
-        )
+        print(f"基准总收益率: {bench_total_return:.2%}\t\t基准年化收益率: {bench_cagr:.2%}")
+        print(f"超额年化收益率: {excess_cagr:.2%}\t\t最大回撤(max_dd): {self.max_drawdown:.2%}")
+        print(f"夏普比率(sharpe): {self.sharpe_ratio:.2f}\t\t卡玛比率(calmar): {self.calmar_ratio:.2f}")
+        print(f"盈亏比(pl_ratio): {self.pl_ratio:.2f}\t\t胜率(win_ratio): {self.win_ratio:.2%}")
         print(f"交易次数: {trades_time}\t\t\t交易频率: {trade_frequency:.2f}次")
         print(f"策略得分: {score}分")
         if not self.value_curve or not self.log_path:
@@ -275,21 +212,14 @@ class Cerebro:
         except:
             plt.rcParams["font.sans-serif"] = ["SimHei"]
         plt.rcParams["axes.unicode_minus"] = False
-        value_df = pd.DataFrame(
-            self.value_curve, columns=["date", "value", "bench_value"]
-        )
+        value_df = pd.DataFrame(self.value_curve, columns=["date", "value", "bench_value"])
         value_df.set_index(pd.to_datetime(value_df["date"]), inplace=True)
         rolling_max = value_df["value"].cummax()
         drawdown = (value_df["value"] - rolling_max) / rolling_max
-        fig, (ax1, ax2) = plt.subplots(
-            2, 1, sharex=True, figsize=(10, 6), gridspec_kw={"height_ratios": [5, 1]}
-        )
+        fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(10, 6), gridspec_kw={"height_ratios": [5, 1]})
         ax1.plot(value_df.index, value_df["value"], label="策略净值", color="red")
         ax1.plot(value_df.index, value_df["bench_value"], label="基准净值", color="b")
-        ax1.set_title(
-            f"策略资产净值曲线 (MA={self.strategy_params.get('maperiod', 'N/A')})",
-            fontsize=16,
-        )
+        ax1.set_title(f"策略资产净值曲线 (MA={self.strategy_params.get('maperiod', 'N/A')})", fontsize=16)
         ax1.set_ylabel("资产净值")
         ax1.legend()
         ax2.fill_between(drawdown.index, drawdown, 0, color="indianred", alpha=0.5)
@@ -354,26 +284,11 @@ class Cerebro:
 
 # --- 策略类 ---
 class TurtleStrategy:
-    def next(
-        self,
-        current_position,
-        prev_close,
-        entry_donchian_Hs,
-        exit_donchian_Ls,
-        sma,
-        low,
-        stop_loss,
-    ):
+    def next(self, current_position, prev_close, entry_donchian_Hs, exit_donchian_Ls, sma, low, stop_loss):
         """返回一个信号: 'buy', 'sell' 或 None"""
-        if (
-            current_position == 0
-            and prev_close >= entry_donchian_Hs
-            and prev_close >= sma
-        ):
+        if current_position == 0 and prev_close >= entry_donchian_Hs and prev_close >= sma:
             return "buy"
-        elif current_position > 0 and (
-            prev_close <= exit_donchian_Ls or low <= stop_loss
-        ):
+        elif current_position > 0 and (prev_close <= exit_donchian_Ls or low <= stop_loss):
             return "sell"
         return None
 
@@ -393,12 +308,7 @@ if __name__ == "__main__":
     isdraw = False
     # *定义策略参数字典
     # 向 Cerebro 传递策略类和参数字典
-    strategy_params = {
-        "maperiod": 5,
-        "atrperiod": 20,
-        "entryperiod": 20,
-        "exitperiod": 10,
-    }
+    strategy_params = {"maperiod": 5, "atrperiod": 20, "entryperiod": 20, "exitperiod": 10}
     time_init = time.time()
     cerebro = Cerebro(
         csv_file,

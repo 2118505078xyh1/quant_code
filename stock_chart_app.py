@@ -111,25 +111,10 @@ class StockChartWindow(QtWidgets.QMainWindow):
             "atr_params": {"n": 14},
         }
         self.main_indicator_names = ["SMA均线", "布林带(Boll)", "唐奇安通道"]
-        self.sub_indicator_names = [
-            "SMA差",
-            "成交量",
-            "MACD",
-            "RSI",
-            "KDJ",
-            "CCI",
-            "ATR",
-            "BBW",
-        ]
+        self.sub_indicator_names = ["SMA差", "成交量", "MACD", "RSI", "KDJ", "CCI", "ATR", "BBW"]
 
-        self.plot_visibility = {
-            "SMA均线": True,
-            "布林带(Boll)": False,
-            "唐奇安通道": False,
-        }
-        self.plot_visibility.update(
-            {name: (name == "成交量") for name in self.sub_indicator_names}
-        )
+        self.plot_visibility = {"SMA均线": True, "布林带(Boll)": False, "唐奇安通道": False}
+        self.plot_visibility.update({name: (name == "成交量") for name in self.sub_indicator_names})
 
         self.setup_docks()
         self.recalculate_and_redraw_all()
@@ -140,16 +125,7 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.plots["main"].setXRange(start, end, padding=0)
 
     def standardize_df(self, df):
-        df = df.rename(
-            columns={
-                "date": "Date",
-                "open": "Open",
-                "high": "High",
-                "low": "Low",
-                "close": "Close",
-                "volume": "Volume",
-            }
-        )
+        df = df.rename(columns={"date": "Date", "open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"})
         required_cols = ["Date", "Open", "High", "Low", "Close", "Volume"]
         for col in required_cols:
             if col not in df.columns:
@@ -163,17 +139,13 @@ class StockChartWindow(QtWidgets.QMainWindow):
             view_range = self.plots["main"].getViewBox().viewRange()
         self.df = ti.process_stock_data(self.raw_df.copy(), self.params)
         self.df["x"] = self.df.index
-        self.buy_idx, self.sell_idx = ti.find_macd_cross(
-            self.df["macd"], self.df["signal"]
-        )
+        self.buy_idx, self.sell_idx = ti.find_macd_cross(self.df["macd"], self.df["signal"])
         self.clear_plots_content()
         self.setup_plots_and_legend()
         self.plot_data()
         self.setup_interaction()
         if view_range:
-            self.plots["main"].getViewBox().setRange(
-                xRange=view_range[0], yRange=view_range[1], padding=0
-            )
+            self.plots["main"].getViewBox().setRange(xRange=view_range[0], yRange=view_range[1], padding=0)
         if not self.df.empty:
             self.update_legend_text(len(self.df) - 1)
         self.draw_price_grid()
@@ -192,18 +164,12 @@ class StockChartWindow(QtWidgets.QMainWindow):
         self.layout_widget.ci.setSpacing(0)
 
         self.date_axis = DateAxis(dates=self.df["Date"], orientation="bottom")
-        self.plots["main"] = self.layout_widget.addPlot(
-            row=0, col=0, axisItems={"bottom": self.date_axis}
-        )
+        self.plots["main"] = self.layout_widget.addPlot(row=0, col=0, axisItems={"bottom": self.date_axis})
         main_vb = self.plots["main"].getViewBox()
         if not self.df.empty:
             main_vb.disableAutoRange(axis=pg.ViewBox.YAxis)
             padding = (self.df["High"].max() - self.df["Low"].min()) * 0.05
-            main_vb.setYRange(
-                self.df["Low"].min() - padding,
-                self.df["High"].max() + padding,
-                padding=0,
-            )
+            main_vb.setYRange(self.df["Low"].min() - padding, self.df["High"].max() + padding, padding=0)
             main_vb.setLimits(xMin=-10, xMax=len(self.df) + 10, minXRange=50)
         self.plots["main"].setMinimumHeight(300)
         self.plots["main"].showGrid(x=True, y=True, alpha=0.3)
@@ -240,20 +206,16 @@ class StockChartWindow(QtWidgets.QMainWindow):
             if isinstance(item, pg.TextItem):
                 item.setAngle(-60)
 
-        self.plots["main"].addItem(
-            CandlestickItem(self.df[["x", "Open", "High", "Low", "Close"]].values)
-        )
+        self.plots["main"].addItem(CandlestickItem(self.df[["x", "Open", "High", "Low", "Close"]].values))
         for idx in self.buy_idx:
             buy_item = pg.TextItem(
-                html="<div style='background-color:rgba(255,0,255,180); color:white; border-radius:3px; padding:2px;'>B</div>",
-                anchor=(0.5, 1),
+                html="<div style='background-color:rgba(255,0,255,180); color:white; border-radius:3px; padding:2px;'>B</div>", anchor=(0.5, 1)
             )
             buy_item.setPos(self.df.loc[idx, "x"], self.df.loc[idx, "Low"] * 0.99)
             self.plots["main"].addItem(buy_item)
         for idx in self.sell_idx:
             sell_item = pg.TextItem(
-                html="<div style='background-color:rgba(0,255,255,180); color:black; border-radius:3px; padding:2px;'>S</div>",
-                anchor=(0.5, 0),
+                html="<div style='background-color:rgba(0,255,255,180); color:black; border-radius:3px; padding:2px;'>S</div>", anchor=(0.5, 0)
             )
             sell_item.setPos(self.df.loc[idx, "x"], self.df.loc[idx, "High"] * 1.01)
             self.plots["main"].addItem(sell_item)
@@ -261,71 +223,30 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.plot_items["SMA均线"] = []
             for i, period in enumerate(self.params["sma_periods"]):
                 try:
-                    color = pg.intColor(
-                        i, hues=len(self.params["sma_periods"]) + 3, sat=200, v=200
-                    )
+                    color = pg.intColor(i, hues=len(self.params["sma_periods"]) + 3, sat=200, v=200)
                 except TypeError:
-                    color = pg.intColor(
-                        i, len(self.params["sma_periods"]) + 3, 200, 200
-                    )
-                item = self.plots["main"].plot(
-                    self.df["x"],
-                    self.df[f"sma_{period}"],
-                    pen=pg.mkPen(color, width=1.5),
-                )
+                    color = pg.intColor(i, len(self.params["sma_periods"]) + 3, 200, 200)
+                item = self.plots["main"].plot(self.df["x"], self.df[f"sma_{period}"], pen=pg.mkPen(color, width=1.5))
                 self.plot_items["SMA均线"].append(item)
                 self.legend.addItem(item, name=f"SMA({period})")
         if self.plot_visibility.get("布林带(Boll)", False):
-            boll_upper = self.plots["main"].plot(
-                self.df["x"],
-                self.df["boll_upper"],
-                pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine),
-            )
-            boll_lower = self.plots["main"].plot(
-                self.df["x"],
-                self.df["boll_lower"],
-                pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine),
-            )
-            boll_mid = self.plots["main"].plot(
-                self.df["x"], self.df["boll_mid"], pen=pg.mkPen("gray", width=1)
-            )
-            boll_fill = FillBetweenItem(
-                boll_upper, boll_lower, brush=pg.mkBrush(148, 103, 189, 40)
-            )
+            boll_upper = self.plots["main"].plot(self.df["x"], self.df["boll_upper"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine))
+            boll_lower = self.plots["main"].plot(self.df["x"], self.df["boll_lower"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine))
+            boll_mid = self.plots["main"].plot(self.df["x"], self.df["boll_mid"], pen=pg.mkPen("gray", width=1))
+            boll_fill = FillBetweenItem(boll_upper, boll_lower, brush=pg.mkBrush(148, 103, 189, 40))
             self.plots["main"].addItem(boll_fill)
-            self.plot_items["布林带(Boll)"] = [
-                boll_upper,
-                boll_mid,
-                boll_lower,
-                boll_fill,
-            ]
+            self.plot_items["布林带(Boll)"] = [boll_upper, boll_mid, boll_lower, boll_fill]
             self.legend.addItem(boll_upper, name=f"Boll({self.params['boll_period']})")
             self.legend.addItem(boll_mid, name="Mid")
             self.legend.addItem(boll_lower, name="Low")
         if self.plot_visibility.get("唐奇安通道", False):
-            don_upper = self.plots["main"].plot(
-                self.df["x"],
-                self.df["donchian_upper"],
-                pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine),
-            )
-            don_mid = self.plots["main"].plot(
-                self.df["x"],
-                self.df["donchian_mid"],
-                pen=pg.mkPen("#d62728", width=1, style=QtCore.Qt.PenStyle.DotLine),
-            )
-            don_lower = self.plots["main"].plot(
-                self.df["x"],
-                self.df["donchian_lower"],
-                pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine),
-            )
-            don_fill = FillBetweenItem(
-                don_upper, don_lower, brush=pg.mkBrush(44, 160, 44, 40)
-            )
+            don_upper = self.plots["main"].plot(self.df["x"], self.df["donchian_upper"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine))
+            don_mid = self.plots["main"].plot(self.df["x"], self.df["donchian_mid"], pen=pg.mkPen("#d62728", width=1, style=QtCore.Qt.PenStyle.DotLine))
+            don_lower = self.plots["main"].plot(self.df["x"], self.df["donchian_lower"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine))
+            don_fill = FillBetweenItem(don_upper, don_lower, brush=pg.mkBrush(44, 160, 44, 40))
             self.plots["main"].addItem(don_fill)
             self.plot_items["唐奇安通道"] = [don_upper, don_mid, don_lower, don_fill]
-            self.legend.addItem(
-                don_upper, name=f"Donchian({self.params['donchian_period']})"
-            )
+            self.legend.addItem(don_upper, name=f"Donchian({self.params['donchian_period']})")
             self.legend.addItem(don_mid, name="Mid")
             self.legend.addItem(don_lower, name="Low")
         for name in self.sub_indicator_names:
@@ -350,20 +271,12 @@ class StockChartWindow(QtWidgets.QMainWindow):
                             x=self.df["x"],
                             height=self.df["Volume"],
                             width=0.8,
-                            brushes=[
-                                "r" if c >= o else "g"
-                                for c, o in zip(self.df["Close"], self.df["Open"])
-                            ],
+                            brushes=["r" if c >= o else "g" for c, o in zip(self.df["Close"], self.df["Open"])],
                         )
                     )
                 elif name == "MACD":
                     self.plots[name].addItem(
-                        pg.BarGraphItem(
-                            x=self.df["x"],
-                            height=self.df["hist"],
-                            width=0.8,
-                            brushes=["r" if h > 0 else "g" for h in self.df["hist"]],
-                        )
+                        pg.BarGraphItem(x=self.df["x"], height=self.df["hist"], width=0.8, brushes=["r" if h > 0 else "g" for h in self.df["hist"]])
                     )
                     self.plots[name].plot(self.df["x"], self.df["macd"], pen="m")
                     self.plots[name].plot(self.df["x"], self.df["signal"], pen="b")
@@ -372,20 +285,14 @@ class StockChartWindow(QtWidgets.QMainWindow):
                     self.plots[name].addItem(pg.InfiniteLine(70, angle=0))
                     self.plots[name].addItem(pg.InfiniteLine(30, angle=0))
                 elif name == "KDJ":
-                    [
-                        self.plots[name].plot(self.df["x"], self.df[k], pen=c)
-                        for k, c in zip(keys, colors)
-                    ]
+                    [self.plots[name].plot(self.df["x"], self.df[k], pen=c) for k, c in zip(keys, colors)]
                 else:
                     self.plots[name].plot(self.df["x"], self.df[keys], pen=colors)
 
     def setup_docks(self):
         self.dock = QDockWidget("工具面板", self)
         self.dock.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable)
-        self.dock.setAllowedAreas(
-            QtCore.Qt.DockWidgetArea.LeftDockWidgetArea
-            | QtCore.Qt.DockWidgetArea.RightDockWidgetArea
-        )
+        self.dock.setAllowedAreas(QtCore.Qt.DockWidgetArea.LeftDockWidgetArea | QtCore.Qt.DockWidgetArea.RightDockWidgetArea)
         self.tab_widget = QTabWidget()
         self.tab_widget.setTabPosition(QTabWidget.TabPosition.South)
         display_page = self.create_display_page()
@@ -572,9 +479,7 @@ class StockChartWindow(QtWidgets.QMainWindow):
     def update_color_button_style(self):
         color = self.grid_color
         text_color = "white" if color.lightness() < 128 else "black"
-        self.grid_color_btn.setStyleSheet(
-            f"background-color: {color.name()}; color: {text_color};"
-        )
+        self.grid_color_btn.setStyleSheet(f"background-color: {color.name()}; color: {text_color};")
 
     def draw_price_grid(self):
         self.clear_price_grid()
@@ -636,26 +541,20 @@ class StockChartWindow(QtWidgets.QMainWindow):
 
                 return move
 
-            up_line.sigPositionChanged.connect(
-                create_mover(up_line, up_label, f"P{i}", color)
-            )
+            up_line.sigPositionChanged.connect(create_mover(up_line, up_label, f"P{i}", color))
 
             # --- 下跌网格 ---
             down_price = base_price * (down_multiplier**i)
             down_prices.insert(0, down_price)
             down_pen = pg.mkPen(color, width=1.5, style=QtCore.Qt.PenStyle.DashLine)
-            down_line = pg.InfiniteLine(
-                pos=down_price, angle=0, pen=down_pen, movable=True
-            )
+            down_line = pg.InfiniteLine(pos=down_price, angle=0, pen=down_pen, movable=True)
             # 【优化】价格显示保留三位小数
             down_html = f"<div style='background-color:rgba({color.red()},{color.green()},{color.blue()},150); color:white; padding: 2px 5px; border-radius: 3px;'>S{i}: {down_price:.3f}</div>"
             down_label = pg.TextItem(html=down_html, anchor=(0, 1))
             down_label.setParentItem(down_line)
             self.plots["main"].addItem(down_line)
             self.price_grid_items.extend([down_line, down_label])
-            down_line.sigPositionChanged.connect(
-                create_mover(down_line, down_label, f"S{i}", color)
-            )
+            down_line.sigPositionChanged.connect(create_mover(down_line, down_label, f"S{i}", color))
         self.update_grid_display(up_prices, down_prices)
 
     def clear_price_grid(self):
@@ -729,9 +628,7 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.sma_param_widgets.append((h_layout, label, spinbox))
 
     def add_sma(self):
-        self.params["sma_periods"].append(
-            self.params["sma_periods"][-1] + 5 if self.params["sma_periods"] else 10
-        )
+        self.params["sma_periods"].append(self.params["sma_periods"][-1] + 5 if self.params["sma_periods"] else 10)
         self.update_sma_widgets()
 
     def remove_sma(self):
@@ -740,55 +637,27 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.update_sma_widgets()
 
     def apply_param_changes(self):
-        self.params["sma_periods"] = [
-            widget[2].value() for widget in self.sma_param_widgets
-        ]
+        self.params["sma_periods"] = [widget[2].value() for widget in self.sma_param_widgets]
         self.params["boll_period"] = self.boll_spinbox.value()
         self.params["donchian_period"] = self.donchian_spinbox.value()
         macd_vals = [s.value() for s in self.param_spinboxes["macd"]]
-        self.params["macd_params"] = {
-            "fast": macd_vals[0],
-            "slow": macd_vals[1],
-            "signal": macd_vals[2],
-        }
+        self.params["macd_params"] = {"fast": macd_vals[0], "slow": macd_vals[1], "signal": macd_vals[2]}
         self.params["rsi_params"]["n"] = self.param_spinboxes["rsi"].value()
         kdj_vals = [s.value() for s in self.param_spinboxes["kdj"]]
-        self.params["kdj_params"] = {
-            "n": kdj_vals[0],
-            "k_period": kdj_vals[1],
-            "d_period": kdj_vals[2],
-        }
+        self.params["kdj_params"] = {"n": kdj_vals[0], "k_period": kdj_vals[1], "d_period": kdj_vals[2]}
         self.params["cci_params"]["n"] = self.param_spinboxes["cci"].value()
         self.params["atr_params"]["n"] = self.param_spinboxes["atr"].value()
         self.recalculate_and_redraw_all()
 
     def setup_interaction(self):
-        self.v_lines = [
-            pg.InfiniteLine(
-                angle=90,
-                movable=False,
-                pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine),
-            )
-            for _ in self.plots
-        ]
-        self.h_lines = [
-            pg.InfiniteLine(
-                angle=0,
-                movable=False,
-                pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine),
-            )
-            for _ in self.plots
-        ]
+        self.v_lines = [pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine)) for _ in self.plots]
+        self.h_lines = [pg.InfiniteLine(angle=0, movable=False, pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine)) for _ in self.plots]
         for i, p in enumerate(self.plots.values()):
             p.addItem(self.v_lines[i], ignoreBounds=True)
             p.addItem(self.h_lines[i], ignoreBounds=True)
         self.info_text = pg.TextItem()
         self.plots["main"].addItem(self.info_text)
-        self.proxy = pg.SignalProxy(
-            self.plots["main"].scene().sigMouseMoved,
-            rateLimit=60,
-            slot=self.mouse_moved,
-        )
+        self.proxy = pg.SignalProxy(self.plots["main"].scene().sigMouseMoved, rateLimit=60, slot=self.mouse_moved)
 
     def mouse_moved(self, event):
         pos = event[0]
@@ -833,9 +702,7 @@ class StockChartWindow(QtWidgets.QMainWindow):
             for i, p in enumerate(self.params["sma_periods"]):
                 if i < len(self.plot_items["SMA均线"]):
                     item_map[self.plot_items["SMA均线"][i]] = (f"SMA({p})", f"sma_{p}")
-        if "布林带(Boll)" in self.plot_items and self.plot_visibility.get(
-            "布林带(Boll)", False
-        ):
+        if "布林带(Boll)" in self.plot_items and self.plot_visibility.get("布林带(Boll)", False):
             item_map.update(
                 {
                     self.plot_items["布林带(Boll)"][0]: ("Boll Up", "boll_upper"),
@@ -843,27 +710,19 @@ class StockChartWindow(QtWidgets.QMainWindow):
                     self.plot_items["布林带(Boll)"][2]: ("Boll Low", "boll_lower"),
                 }
             )
-        if "唐奇安通道" in self.plot_items and self.plot_visibility.get(
-            "唐奇安通道", False
-        ):
+        if "唐奇安通道" in self.plot_items and self.plot_visibility.get("唐奇安通道", False):
             item_map.update(
                 {
                     self.plot_items["唐奇安通道"][0]: ("Donchian Up", "donchian_upper"),
                     self.plot_items["唐奇安通道"][1]: ("Donchian Mid", "donchian_mid"),
-                    self.plot_items["唐奇安通道"][2]: (
-                        "Donchian Low",
-                        "donchian_lower",
-                    ),
+                    self.plot_items["唐奇安通道"][2]: ("Donchian Low", "donchian_lower"),
                 }
             )
         for sample, label in self.legend.items:
             if sample.item in item_map:
                 prefix, key = item_map[sample.item]
                 if key in data_point:
-                    label.setText(
-                        f"{prefix}: {data_point[key]:.2f}",
-                        color=sample.item.opts["pen"].color(),
-                    )
+                    label.setText(f"{prefix}: {data_point[key]:.2f}", color=sample.item.opts["pen"].color())
 
 
 if __name__ == "__main__":
@@ -880,23 +739,10 @@ if __name__ == "__main__":
         base_price = 100
         open_prices = base_price + np.random.uniform(-1, 1, 500).cumsum()
         close_prices = open_prices + np.random.uniform(-0.5, 0.5, 500)
-        high_prices = np.maximum(open_prices, close_prices) + np.random.uniform(
-            0, 0.5, 500
-        )
-        low_prices = np.minimum(open_prices, close_prices) - np.random.uniform(
-            0, 0.5, 500
-        )
+        high_prices = np.maximum(open_prices, close_prices) + np.random.uniform(0, 0.5, 500)
+        low_prices = np.minimum(open_prices, close_prices) - np.random.uniform(0, 0.5, 500)
         volumes = np.random.randint(100000, 1000000, 500)
-        raw_df = pd.DataFrame(
-            {
-                "date": dates,
-                "open": open_prices,
-                "close": close_prices,
-                "high": high_prices,
-                "low": low_prices,
-                "volume": volumes,
-            }
-        )
+        raw_df = pd.DataFrame({"date": dates, "open": open_prices, "close": close_prices, "high": high_prices, "low": low_prices, "volume": volumes})
     window = StockChartWindow(raw_df)
     window.show()
     sys.exit(app.exec())

@@ -7,9 +7,7 @@ import os
 import time
 
 
-def stock_financial_report_sina(
-    code: str = "600600", symbol: str = "资产负债表"
-) -> pd.DataFrame:
+def stock_financial_report_sina(code: str = "600600", symbol: str = "资产负债表") -> pd.DataFrame:
     """
     新浪财经-财务报表-三大报表
     https://vip.stock.finance.sina.com.cn/corp/go.php/vFD_FinanceSummary/stockid/600600/displaytype/4.phtml?source=fzb&qq-pf-to=pcqq.group
@@ -22,21 +20,9 @@ def stock_financial_report_sina(
     :rtype: pandas.DataFrame
     """
     if len(code) == 6:
-        if (
-            code.startswith("6")
-            or code.startswith("5")
-            or code.startswith("9")
-            or code.startswith("7")
-        ):
+        if code.startswith("6") or code.startswith("5") or code.startswith("9") or code.startswith("7"):
             market = "sh"
-        elif (
-            code.startswith("0")
-            or code.startswith("3")
-            or code.startswith("1")
-            or code.startswith("4")
-            or code.startswith("8")
-            or code.startswith("2")
-        ):
+        elif code.startswith("0") or code.startswith("3") or code.startswith("1") or code.startswith("4") or code.startswith("8") or code.startswith("2"):
             market = "sz"
         else:
             raise ValueError("代码错误")
@@ -45,52 +31,26 @@ def stock_financial_report_sina(
     paperCode = f"{market}{code}"
     symbol_map = {"资产负债表": "fzb", "利润表": "lrb", "现金流量表": "llb"}
     url = "https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"
-    params = {
-        "paperCode": f"{paperCode}",
-        "source": symbol_map[symbol],
-        "type": "0",
-        "page": "1",
-        "num": "1000",
-    }
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"
-    }
+    params = {"paperCode": f"{paperCode}", "source": symbol_map[symbol], "type": "0", "page": "1", "num": "1000"}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36"}
 
-    r = requests.get(
-        url,
-        params=params,
-        headers=headers,
-    )
+    r = requests.get(url, params=params, headers=headers)
     data_json = r.json()
-    df_columns = [
-        item["date_value"] for item in data_json["result"]["data"]["report_date"]
-    ]
+    df_columns = [item["date_value"] for item in data_json["result"]["data"]["report_date"]]
     big_df = pd.DataFrame()
     temp_df = pd.DataFrame()
     for date_str in df_columns:
-        temp_df = pd.DataFrame(
-            data_json["result"]["data"]["report_list"][date_str]["data"]
-        )
+        temp_df = pd.DataFrame(data_json["result"]["data"]["report_list"][date_str]["data"])
         temp_df = temp_df[["item_title", "item_value"]]
         temp_df["item_value"] = pd.to_numeric(temp_df["item_value"], errors="coerce")
         temp_tail_df = pd.DataFrame.from_dict(
             data={
-                "数据源": data_json["result"]["data"]["report_list"][date_str][
-                    "data_source"
-                ],
-                "是否审计": data_json["result"]["data"]["report_list"][date_str][
-                    "is_audit"
-                ],
-                "公告日期": data_json["result"]["data"]["report_list"][date_str][
-                    "publish_date"
-                ],
-                "币种": data_json["result"]["data"]["report_list"][date_str][
-                    "rCurrency"
-                ],
+                "数据源": data_json["result"]["data"]["report_list"][date_str]["data_source"],
+                "是否审计": data_json["result"]["data"]["report_list"][date_str]["is_audit"],
+                "公告日期": data_json["result"]["data"]["report_list"][date_str]["publish_date"],
+                "币种": data_json["result"]["data"]["report_list"][date_str]["rCurrency"],
                 "类型": data_json["result"]["data"]["report_list"][date_str]["rType"],
-                "更新日期": datetime.datetime.fromtimestamp(
-                    data_json["result"]["data"]["report_list"][date_str]["update_time"]
-                ).isoformat(),
+                "更新日期": datetime.datetime.fromtimestamp(data_json["result"]["data"]["report_list"][date_str]["update_time"]).isoformat(),
             },
             orient="index",
         )
@@ -122,42 +82,18 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
     :rtype: pandas.DataFrame
     """
     if len(code) == 6:
-        if (
-            code.startswith("6")
-            or code.startswith("5")
-            or code.startswith("9")
-            or code.startswith("7")
-        ):
+        if code.startswith("6") or code.startswith("5") or code.startswith("9") or code.startswith("7"):
             market = "sh"
-        elif (
-            code.startswith("0")
-            or code.startswith("3")
-            or code.startswith("1")
-            or code.startswith("4")
-            or code.startswith("8")
-            or code.startswith("2")
-        ):
+        elif code.startswith("0") or code.startswith("3") or code.startswith("1") or code.startswith("4") or code.startswith("8") or code.startswith("2"):
             market = "sz"
         else:
             raise ValueError("代码错误")
     else:
         raise ValueError("代码错误")
     paperCode = f"{market}{code}"
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/114.0.0.0 Safari/537.36"
-        )
-    }
+    headers = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36")}
     url = "https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"
-    params = {
-        "paperCode": f"{paperCode}",
-        "source": "gjzb",
-        "type": "0",
-        "page": "1",
-        "num": "1000",
-    }
+    params = {"paperCode": f"{paperCode}", "source": "gjzb", "type": "0", "page": "1", "num": "1000"}
     r = requests.get(url, params=params, headers=headers)
 
     # url = ("https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"f'?paperCode={paperCode}&source=gjzb&type=0&page=1&num=1000')
@@ -165,15 +101,11 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
     data_json = r.json()
     key_list = list(data_json["result"]["data"]["report_list"].keys())
 
-    temp_df = pd.DataFrame(
-        data_json["result"]["data"]["report_list"][key_list[0]]["data"]
-    )
+    temp_df = pd.DataFrame(data_json["result"]["data"]["report_list"][key_list[0]]["data"])
     big_df = temp_df["item_title"]
     for key in key_list:
         temp_df = pd.DataFrame(data_json["result"]["data"]["report_list"][key]["data"])
-        big_df = pd.concat(
-            objs=[big_df, temp_df["item_value"]], axis=1, ignore_index=True
-        )
+        big_df = pd.concat(objs=[big_df, temp_df["item_value"]], axis=1, ignore_index=True)
     big_df = big_df.set_index(big_df.columns[0])
     # 分类标签切片
     categories = [
@@ -205,9 +137,7 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    temp_path_abstract_sina = os.path.join(
-        os.path.dirname(__file__), "abstract_sina.csv"
-    )
+    temp_path_abstract_sina = os.path.join(os.path.dirname(__file__), "abstract_sina.csv")
     temp_path_debt_sina = os.path.join(os.path.dirname(__file__), "debt_sina.csv")
     temp_path_benefit_sina = os.path.join(os.path.dirname(__file__), "benefit_sina.csv")
     temp_path_cash_sina = os.path.join(os.path.dirname(__file__), "cash_sina.csv")
@@ -228,11 +158,6 @@ if __name__ == "__main__":
     # financial_cash_df_sina.to_csv(temp_path_cash_sina,encoding='utf-8-sig')
 
     time.sleep(10)
-    for path in [
-        temp_path_abstract_sina,
-        temp_path_debt_sina,
-        temp_path_benefit_sina,
-        temp_path_cash_sina,
-    ]:
+    for path in [temp_path_abstract_sina, temp_path_debt_sina, temp_path_benefit_sina, temp_path_cash_sina]:
         if os.path.exists(path):
             os.remove(path)

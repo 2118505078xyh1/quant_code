@@ -21,15 +21,7 @@ def to_float(columns: list[str], df: pd.DataFrame) -> pd.DataFrame:
     :return: 数值已标准化的 DataFrame
     :rtype: pandas.DataFrame
     """
-    unit_multipliers = OrderedDict(
-        [
-            ("万亿", 1e12),
-            ("亿", 1e8),
-            ("万", 1e4),
-            ("千", 1e3),
-            ("%", 0.01),
-        ]
-    )
+    unit_multipliers = OrderedDict([("万亿", 1e12), ("亿", 1e8), ("万", 1e4), ("千", 1e3), ("%", 0.01)])
     invalid_values = {"false", "true", "--", "none", "nan", ""}
 
     for col in columns:
@@ -46,11 +38,7 @@ def to_float(columns: list[str], df: pd.DataFrame) -> pd.DataFrame:
         for unit, multiplier in unit_multipliers.items():
             mask = s.str.contains(unit, na=False)
             if mask.any():
-                cleaned = (
-                    s[mask]
-                    .str.replace(unit, "", regex=False)
-                    .str.replace(",", "", regex=False)
-                )
+                cleaned = s[mask].str.replace(unit, "", regex=False).str.replace(",", "", regex=False)
                 result[mask] = pd.to_numeric(cleaned, errors="coerce") * multiplier
                 handled |= mask
 
@@ -62,9 +50,7 @@ def to_float(columns: list[str], df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def stock_financial_report_ths(
-    code: str = "000063", sheet: str = "debt", indicator: str = "按报告期"
-) -> pd.DataFrame:
+def stock_financial_report_ths(code: str = "000063", sheet: str = "debt", indicator: str = "按报告期") -> pd.DataFrame:
     """
     同花顺-财务指标（资产负债表、利润表、现金流量表）
     来源：
@@ -81,16 +67,8 @@ def stock_financial_report_ths(
     :return: DataFrame 格式的财务数据，带“报告期”列
     :rtype: pandas.DataFrame
     """
-    assert sheet in {
-        "debt",
-        "benefit",
-        "cash",
-    }, " 参数 sheet 必须是 'debt'、'benefit' 或 'cash'"
-    assert indicator in {
-        "按报告期",
-        "按单季度",
-        "按年度",
-    }, " 参数 indicator 必须是 '按报告期'、'按单季度'、'按年度'"
+    assert sheet in {"debt", "benefit", "cash"}, " 参数 sheet 必须是 'debt'、'benefit' 或 'cash'"
+    assert indicator in {"按报告期", "按单季度", "按年度"}, " 参数 indicator 必须是 '按报告期'、'按单季度'、'按年度'"
 
     url = f"https://basic.10jqka.com.cn/api/stock/finance/{code}_{sheet}.json"
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
@@ -102,10 +80,7 @@ def stock_financial_report_ths(
         return pd.DataFrame()
 
     # 获取字段名索引
-    df_index = [
-        item[0] if isinstance(item, list) else item
-        for item in data_json.get("title", [])
-    ]
+    df_index = [item[0] if isinstance(item, list) else item for item in data_json.get("title", [])]
 
     # 根据 indicator 选择表数据
     data_key_map = {"按报告期": "report", "按单季度": "simple", "按年度": "year"}
@@ -128,9 +103,7 @@ def stock_financial_report_ths(
     return df
 
 
-def stock_financial_abstract_ths(
-    code: str = "000063", indicator: str = "按报告期"
-) -> pd.DataFrame:
+def stock_financial_abstract_ths(code: str = "000063", indicator: str = "按报告期") -> pd.DataFrame:
     """
     同花顺-财务指标-主要指标
     https://basic.10jqka.com.cn/new/000063/finance.html
@@ -142,10 +115,7 @@ def stock_financial_abstract_ths(
     :return: 同花顺-财务指标-主要指标
     :rtype: pandas.DataFrame
     """
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/114.0.0.0 Safari/537.36"
-    }
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36"}
     url = f"https://basic.10jqka.com.cn/new/{code}/finance.html"
     r = requests.get(url, headers=headers)
     soup = BeautifulSoup(r.text, features="lxml")
@@ -162,21 +132,13 @@ def stock_financial_abstract_ths(
 
     if not data_json:
         raise ValueError("data_json是None")
-    df_index = [
-        item[0] if isinstance(item, list) else item for item in data_json["title"]
-    ]
+    df_index = [item[0] if isinstance(item, list) else item for item in data_json["title"]]
     if indicator == "按报告期":
-        temp_df = pd.DataFrame(
-            data_json["report"][1:], columns=data_json["report"][0], index=df_index[1:]
-        )
+        temp_df = pd.DataFrame(data_json["report"][1:], columns=data_json["report"][0], index=df_index[1:])
     elif indicator == "按单季度":
-        temp_df = pd.DataFrame(
-            data_json["simple"][1:], columns=data_json["simple"][0], index=df_index[1:]
-        )
+        temp_df = pd.DataFrame(data_json["simple"][1:], columns=data_json["simple"][0], index=df_index[1:])
     else:
-        temp_df = pd.DataFrame(
-            data_json["year"][1:], columns=data_json["year"][0], index=df_index[1:]
-        )
+        temp_df = pd.DataFrame(data_json["year"][1:], columns=data_json["year"][0], index=df_index[1:])
     temp_df = temp_df.T
     temp_df.reset_index(inplace=True)
     temp_df.rename(columns={"index": "报告期"}, inplace=True)
@@ -236,20 +198,13 @@ if __name__ == "__main__":
     financial_debt_df_ths = stock_financial_report_ths("600600", "debt", "按报告期")
     financial_debt_df_ths.to_csv(temp_path_debt_ths, encoding="utf-8-sig")
     # 获取利润表（按单季度）
-    financial_benefit_df_ths = stock_financial_report_ths(
-        "600600", "benefit", "按单季度"
-    )
+    financial_benefit_df_ths = stock_financial_report_ths("600600", "benefit", "按单季度")
     financial_benefit_df_ths.to_csv(temp_path_benefit_ths, encoding="utf-8-sig")
     # 获取现金流量表（按年度）
     financial_cash_df_ths = stock_financial_report_ths("600600", "cash", "按年度")
     financial_cash_df_ths.to_csv(temp_path_cash_ths, encoding="utf-8-sig")
 
     time.sleep(10)
-    for path in [
-        temp_path_abstract_ths,
-        temp_path_debt_ths,
-        temp_path_benefit_ths,
-        temp_path_cash_ths,
-    ]:
+    for path in [temp_path_abstract_ths, temp_path_debt_ths, temp_path_benefit_ths, temp_path_cash_ths]:
         if os.path.exists(path):
             os.remove(path)

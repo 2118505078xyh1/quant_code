@@ -6,9 +6,7 @@ import time
 
 
 class MyStrategy(bt.Strategy):
-    params = dict(
-        maperiod=2, printlog=False, size0=100
-    )  # 全局设定交易策略的参数, maperiod是 MA 均值的长度
+    params = dict(maperiod=2, printlog=False, size0=100)  # 全局设定交易策略的参数, maperiod是 MA 均值的长度
 
     def __init__(self):
         """
@@ -24,9 +22,7 @@ class MyStrategy(bt.Strategy):
         self.pnl0 = []
 
         # 添加移动均线指标
-        self.sma1 = bt.indicators.SimpleMovingAverage(
-            self.datas[0], period=self.params.maperiod
-        )
+        self.sma1 = bt.indicators.SimpleMovingAverage(self.datas[0], period=self.params.maperiod)
         # 新加指标用于画图
 
     #       bt.indicators.ExponentialMovingAverage(self.datas[0], period=21)
@@ -131,17 +127,10 @@ class MyStrategy(bt.Strategy):
         plt.grid()
         plt.show()
         f = open("2.1单均线.txt", "a", encoding="utf-8")
-        f.write(
-            "(MA均线: %d日) 期末总资金 %.2f\n"
-            % (self.params.maperiod, self.broker.getvalue())
-        )
+        f.write("(MA均线: %d日) 期末总资金 %.2f\n" % (self.params.maperiod, self.broker.getvalue()))
         f.flush()
         f.close()
-        self.log(
-            "(MA均线: %d日) 期末总资金 %.2f"
-            % (self.params.maperiod, self.broker.getvalue()),
-            do_print=True,
-        )
+        self.log("(MA均线: %d日) 期末总资金 %.2f" % (self.params.maperiod, self.broker.getvalue()), do_print=True)
 
 
 class OverUnderMovAv(bt.Indicator):
@@ -177,18 +166,9 @@ def get_stock_df(txt):
     stock_df = pd.read_csv(txt)
     stock_df = stock_df.iloc[:, :6]  # 获取前 7 列
     # del stock_df['股票代码']  # 处理字段命名，以符合 Backtrader 的要求
-    stock_df.columns = [
-        "date",
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-    ]
+    stock_df.columns = ["date", "open", "close", "high", "low", "volume"]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
-    stock_df.index = pd.to_datetime(
-        stock_df["date"],
-    )
+    stock_df.index = pd.to_datetime(stock_df["date"])
     return stock_df
 
 
@@ -196,9 +176,7 @@ def get_index_df(txt):
     stock_df = pd.read_csv(txt)
     stock_df = stock_df.iloc[:, :6]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
-    stock_df.index = pd.to_datetime(
-        stock_df["date"],
-    )
+    stock_df.index = pd.to_datetime(stock_df["date"])
     return stock_df
 
 
@@ -207,18 +185,9 @@ def get_index_df1(txt):
     stock_df = stock_df.iloc[:, :8]
     del stock_df["代码"]
     del stock_df["名称"]
-    stock_df.columns = [
-        "date",
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-    ]
+    stock_df.columns = ["date", "open", "close", "high", "low", "volume"]
     # 把 date 作为日期索引，以符合 Backtrader 的要求
-    stock_df.index = pd.to_datetime(
-        stock_df["date"],
-    )
+    stock_df.index = pd.to_datetime(stock_df["date"])
     return stock_df
 
 
@@ -239,9 +208,7 @@ if __name__ == "__main__":
     index_df = get_index_df("sh000300.csv")
     start_date = datetime(2020, 1, 2)
     end_date = datetime(2030, 1, 1)
-    data = bt.feeds.PandasData(
-        dataname=index_df1, fromdate=start_date, todate=end_date
-    )  # 加载数据
+    data = bt.feeds.PandasData(dataname=index_df1, fromdate=start_date, todate=end_date)  # 加载数据
     cerebro.adddata(data)  # 将数据传入回测系统
 
     cerebro.addanalyzer(bt.analyzers.SharpeRatio, _name="sharpe")
@@ -258,9 +225,7 @@ if __name__ == "__main__":
     price0 = index_df2.loc[start_date]["close"]
     cash_size0 = int(start_cash / price0) - 1
     # cerebro.optstrategy(MyStrategy, maperiod=range(2,101),)
-    cerebro.addstrategy(
-        MyStrategy, maperiod=53, size0=cash_size0
-    )  # 将交易策略加载到回测系统中
+    cerebro.addstrategy(MyStrategy, maperiod=53, size0=cash_size0)  # 将交易策略加载到回测系统中
     f = open("2.1单均线.txt", "w", encoding="utf-8")
     f.write("")
     f.flush()
@@ -269,38 +234,25 @@ if __name__ == "__main__":
     results = cerebro.run(maxcpus=1)  # 运行回测系统并获取结果
     t2 = time.time()
     strategy = results[0]  # 取第一个策略实例
-    print(
-        f"———————————————————回测结果分析———————————————————",
-    )
+    print(f"———————————————————回测结果分析———————————————————")
     port_value = cerebro.broker.getvalue()  # 获取回测结束后的总资金
     pnl = port_value - start_cash  # 盈亏统计
     pl = (port_value / start_cash - 1) * 100
     print(f"初始总资金: {round(start_cash, 2)}\t\t期末总资金: {round(port_value, 2)}")
     print(f"回测净收益: {round(pnl, 2)}\t\t回测收益率: {round(pl, 2)}%")
-    print(
-        f"回测用时:{round(t2-t1,2)}s",
-    )
-    print(
-        f"———————————————————策略分析———————————————————————",
-    )
+    print(f"回测用时:{round(t2-t1,2)}s")
+    print(f"———————————————————策略分析———————————————————————")
     cagr = strategy.analyzers.returns.get_analysis()["rnorm100"]
     max_dd = strategy.analyzers.drawdown.get_analysis()["max"]["drawdown"]
     calmar = cagr / max_dd if max_dd != 0 else float("inf")
     print("年化收益率:%.2f%%" % (cagr))  # >15%
     print(f"总收益率:{100*strategy.analyzers.returns.get_analysis()['rtot']:.2f}%")
     print("最大回撤:%.2f%%" % (max_dd))  # <10%
-    print(
-        "夏普比率:%.2f" % (strategy.analyzers.sharpe.get_analysis().get("sharperatio"))
-    )  # >1.5  单位风险所赚的超额收益,收益的稳定性
+    print("夏普比率:%.2f" % (strategy.analyzers.sharpe.get_analysis().get("sharperatio")))  # >1.5  单位风险所赚的超额收益,收益的稳定性
     print("卡玛比率:%.2f" % (calmar))  # >1.5  单位风险所赚的超额收益,收益的极端风险性
-    print(
-        "交易次数:%.0f" % (strategy.analyzers.trades.get_analysis()["total"]["total"])
-    )
+    print("交易次数:%.0f" % (strategy.analyzers.trades.get_analysis()["total"]["total"]))
     if strategy.analyzers.trades.get_analysis()["total"]["total"] > 0:
-        win_rate = (
-            strategy.analyzers.trades.get_analysis()["won"]["total"]
-            / strategy.analyzers.trades.get_analysis()["total"]["total"]
-        )
+        win_rate = strategy.analyzers.trades.get_analysis()["won"]["total"] / strategy.analyzers.trades.get_analysis()["total"]["total"]
         print(f"胜率:{round(100*win_rate,2)}%")  # >50%
     # print(strategy.analyzers.sharpe.get_analysis(),'\n',strategy.analyzers.returns.get_analysis(),'\n',\
     #    strategy.analyzers.drawdown.get_analysis(),'\n',strategy.analyzers.trades.get_analysis())

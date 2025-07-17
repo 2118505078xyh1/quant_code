@@ -7,9 +7,7 @@ con = duckdb.connect(f"quant_data.duckdb")
 
 # 创建表（如果不存在）
 table_name = "test_table"
-con.execute(
-    f"CREATE TABLE IF NOT EXISTS {table_name} (date DATE,code VARCHAR,close FLOAT);"
-)
+con.execute(f"CREATE TABLE IF NOT EXISTS {table_name} (date DATE,code VARCHAR,close FLOAT);")
 # 改列名
 # con.execute(f"ALTER TABLE {table_name} RENAME COLUMN trade_date TO date;")
 # 改名多列
@@ -24,9 +22,7 @@ con.execute(f"INSERT INTO {table_name} VALUES (DATE '2025-06-28','000001.SZ',  1
 # CREATE TABLE stocks_dedup AS SELECT DISTINCT * FROM {table_name};
 # DROP TABLE {table_name};
 # ALTER TABLE stocks_dedup RENAME TO {table_name};""")
-con.execute(
-    f"DELETE FROM {table_name} WHERE rowid NOT IN ( SELECT MIN(rowid) FROM {table_name} GROUP BY code, date, close);"
-)
+con.execute(f"DELETE FROM {table_name} WHERE rowid NOT IN ( SELECT MIN(rowid) FROM {table_name} GROUP BY code, date, close);")
 # 查询数据
 df = con.execute(f"SELECT * FROM {table_name}").fetchdf()
 # 显示查询结果
@@ -95,19 +91,7 @@ dataset = ds.dataset(data_path2, format="parquet", partitioning="hive")
 # 加载为 pandas DataFrame
 df = dataset.to_table().to_pandas()
 df = df.iloc[:, 0:9]
-df = df[
-    [
-        "报告期",
-        "code",
-        "净资产收益率",
-        "净利润",
-        "扣非净利润",
-        "销售毛利率",
-        "营业总收入",
-        "每股经营现金流",
-        "资产负债率",
-    ]
-]
+df = df[["报告期", "code", "净资产收益率", "净利润", "扣非净利润", "销售毛利率", "营业总收入", "每股经营现金流", "资产负债率"]]
 print(df.head())
 # 注册视图view
 con.register("tmp_df", df)

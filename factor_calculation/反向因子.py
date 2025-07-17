@@ -16,16 +16,12 @@ def calculate_vol5(df, window=5):  # 5/10
 
     # 进行中位数去极值处理
     median = df["VOL5"].median()
-    df["VOL5"] = df["VOL5"].apply(
-        lambda x: median if abs(x - median) > 2 * df["VOL5"].std() else x
-    )
+    df["VOL5"] = df["VOL5"].apply(lambda x: median if abs(x - median) > 2 * df["VOL5"].std() else x)
 
     # 行业市值对数中性化
     # 假设有一个 'industry_market_cap' 列，表示所属行业的市值
     df["industry_market_cap_log"] = np.log(df["industry_market_cap"] + 1)
-    df["VOL5"] = df.groupby("industry_market_cap_log")["VOL5"].apply(
-        lambda x: x - np.mean(x)
-    )
+    df["VOL5"] = df.groupby("industry_market_cap_log")["VOL5"].apply(lambda x: x - np.mean(x))
 
     # z-score 标准化
     df["VOL5_zscore"] = zscore(df["VOL5"].dropna())
@@ -46,16 +42,12 @@ def calculate_turnover_volatility(df, window=20):
 
     # 进行中位数去极值处理
     median = df["turnover_volatility"].median()
-    df["turnover_volatility"] = df["turnover_volatility"].apply(
-        lambda x: median if abs(x - median) > 2 * df["turnover_volatility"].std() else x
-    )
+    df["turnover_volatility"] = df["turnover_volatility"].apply(lambda x: median if abs(x - median) > 2 * df["turnover_volatility"].std() else x)
 
     # 行业市值对数中性化
     # 假设有一个 'industry_market_cap' 列，表示所属行业的市值
     df["industry_market_cap_log"] = np.log(df["industry_market_cap"] + 1)
-    df["turnover_volatility"] = df.groupby("industry_market_cap_log")[
-        "turnover_volatility"
-    ].apply(lambda x: x - np.mean(x))
+    df["turnover_volatility"] = df.groupby("industry_market_cap_log")["turnover_volatility"].apply(lambda x: x - np.mean(x))
 
     # z-score 标准化
     df["turnover_volatility_zscore"] = zscore(df["turnover_volatility"].dropna())
@@ -142,9 +134,7 @@ def compute_res_vol_single(df: pd.DataFrame, market_ret: pd.Series) -> float:
 
     # === 5. 回归剔除 beta、log 市值影响（只用最后一行数据） ===
     latest = df.dropna(subset=["res_vol_raw", "beta", "market_cap"]).iloc[-1]
-    X = pd.DataFrame(
-        {"beta": [latest["beta"]], "log_mkt_cap": [np.log(latest["market_cap"])]}
-    )
+    X = pd.DataFrame({"beta": [latest["beta"]], "log_mkt_cap": [np.log(latest["market_cap"])]})
     X = sm.add_constant(X)
     y = [latest["res_vol_raw"]]
     model = sm.OLS(y, X).fit()
@@ -158,56 +148,11 @@ path1 = f"<data_root>/etf/510300沪深300.csv"
 path2 = f"<data_root>/etf/510500中证500.csv"
 path3 = f"<data_root>/etf/512100中证1000.csv"
 path4 = f"<data_root>/etf/563300中证2000.csv"
-df0 = (
-    pd.read_csv(path0)
-    .iloc[-420:]
-    .rename(
-        columns={
-            "开盘": "open",
-            "收盘": "close",
-        },
-    )
-)
-df1 = (
-    pd.read_csv(path1)
-    .iloc[-420:]
-    .rename(
-        columns={
-            "开盘": "open",
-            "收盘": "close",
-        },
-    )
-)
-df2 = (
-    pd.read_csv(path2)
-    .iloc[-420:]
-    .rename(
-        columns={
-            "开盘": "open",
-            "收盘": "close",
-        },
-    )
-)
-df3 = (
-    pd.read_csv(path3)
-    .iloc[-420:]
-    .rename(
-        columns={
-            "开盘": "open",
-            "收盘": "close",
-        },
-    )
-)
-df4 = (
-    pd.read_csv(path4)
-    .iloc[-420:]
-    .rename(
-        columns={
-            "开盘": "open",
-            "收盘": "close",
-        },
-    )
-)
+df0 = pd.read_csv(path0).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
+df1 = pd.read_csv(path1).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
+df2 = pd.read_csv(path2).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
+df3 = pd.read_csv(path3).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
+df4 = pd.read_csv(path4).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
 t0 = calculate_daily_std(df0)
 t1 = calculate_daily_std(df1)
 t2 = calculate_daily_std(df2)
@@ -220,13 +165,9 @@ df_stockpool2 = pd.read_csv(path_stockpool2, dtype=str)["code"].to_list()
 t_list = []
 for x in df_stockpool2:
     load_columns = ["code", "date", "close"]
-    stock_df = pd.read_parquet(
-        data_root, engine="pyarrow", filters=[("code", "=", x)], columns=load_columns
-    )
+    stock_df = pd.read_parquet(data_root, engine="pyarrow", filters=[("code", "=", x)], columns=load_columns)
     stock_df = stock_df.sort_values(by="date")[-420:].reset_index(drop=True)
     daily_std = calculate_daily_std(stock_df)
     t_list.append([x, str(round(daily_std * 100, 6))])
-t_df = pd.DataFrame(t_list, columns=["code", "日收益率标准差"]).sort_values(
-    by="日收益率标准差"
-)
+t_df = pd.DataFrame(t_list, columns=["code", "日收益率标准差"]).sort_values(by="日收益率标准差")
 print(df_stockpool2, "\n", t_df)

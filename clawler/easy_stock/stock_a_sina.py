@@ -19,10 +19,7 @@ hk_js_decode = JavaScript_sina.hk_js_decode
 
 def count_stock() -> int:
     """getHQNodeStockCount	获取总股票数量	node=hs_a"""
-    zh_sina_a_stock_count_url = (
-        "http://vip.stock.finance.sina.com.cn/quotes_service/api/"
-        "json_v2.php/Market_Center.getHQNodeStockCount?node=hs_a"
-    )
+    zh_sina_a_stock_count_url = "http://vip.stock.finance.sina.com.cn/quotes_service/api/" "json_v2.php/Market_Center.getHQNodeStockCount?node=hs_a"
     res = requests.get(zh_sina_a_stock_count_url)
     num = int(json.loads(res.text))
     return num
@@ -31,15 +28,7 @@ def count_stock() -> int:
 def zh_sina_spot():
     """获取全A股快照行情数据"""
     url = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/Market_Center.getHQNodeData"
-    params = {
-        "page": "1",
-        "num": "100",
-        "sort": "symbol",
-        "asc": "1",
-        "node": "hs_a",
-        "symbol": "",
-        "_s_r_a": "page",
-    }
+    params = {"page": "1", "num": "100", "sort": "symbol", "asc": "1", "node": "hs_a", "symbol": "", "_s_r_a": "page"}
     n = count_stock()
     big_df = pd.DataFrame()
     total_pages = n // 100 + 1
@@ -52,12 +41,7 @@ def zh_sina_spot():
     return big_df
 
 
-def stock_history_data_sina(
-    code: str = "603843",
-    start_date: str = "19900101",
-    end_date: str = "21000101",
-    adjust: str = "",
-) -> pd.DataFrame:
+def stock_history_data_sina(code: str = "603843", start_date: str = "19900101", end_date: str = "21000101", adjust: str = "") -> pd.DataFrame:
     """
     新浪财经-A股-个股的历史行情数据
     https://finance.sina.com.cn/realstock/company/sh603843/nc.shtml
@@ -101,45 +85,21 @@ def stock_history_data_sina(
     if adjust.endswith("-factor"):
         return _get_fq_factor(adjust.split("-")[0])
     # -------- 获取历史行情 --------
-    zh_sina_a_stock_hist_url = (
-        "https://finance.sina.com.cn/realstock/company/{}/hisdata_klc2/klc_kl.js"
-    )
+    zh_sina_a_stock_hist_url = "https://finance.sina.com.cn/realstock/company/{}/hisdata_klc2/klc_kl.js"
     res = requests.get(zh_sina_a_stock_hist_url.format(symbol))
     js_code = py_mini_racer.MiniRacer()
     js_code.eval(hk_js_decode)
     dict_list = js_code.call("d", res.text.split("=")[1].split(";")[0].replace('"', ""))
     data_df = pd.DataFrame(dict_list)
-    data_df = data_df[
-        [
-            "date",
-            "open",
-            "close",
-            "high",
-            "low",
-            "volume",
-            "amount",
-        ]
-    ]
-    data_df["date"] = pd.to_datetime(data_df["date"], errors="coerce").dt.tz_localize(
-        None
-    )
-    need_float_columns = [
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-        "amount",
-    ]
-    data_df[need_float_columns] = data_df[need_float_columns].apply(
-        pd.to_numeric, errors="coerce"
-    )
+    data_df = data_df[["date", "open", "close", "high", "low", "volume", "amount"]]
+    data_df["date"] = pd.to_datetime(data_df["date"], errors="coerce").dt.tz_localize(None)
+    need_float_columns = ["open", "close", "high", "low", "volume", "amount"]
+    data_df[need_float_columns] = data_df[need_float_columns].apply(pd.to_numeric, errors="coerce")
     data_df = data_df.rename(columns={"amount": "value"})
     data_df.set_index("date", inplace=True)
     # -------- 获取流通股本 --------
     zh_sina_a_stock_outstanding_share_url = (
-        "https://stock.finance.sina.com.cn/stock/api/jsonp.php/"
-        "var%20KKE_ShareAmount_{}=/StockService.getAmountBySymbol?_=20&symbol={}"
+        "https://stock.finance.sina.com.cn/stock/api/jsonp.php/" "var%20KKE_ShareAmount_{}=/StockService.getAmountBySymbol?_=20&symbol={}"
     )
     res = requests.get(zh_sina_a_stock_outstanding_share_url.format(symbol, symbol))
     r_str = codecs.decode(res.text, "unicode_escape")
@@ -148,16 +108,10 @@ def stock_history_data_sina(
     if start == -1 or end == -1:
         raise ValueError("找不到合法的 JSON 数据列表结构（中括号）")
     json_data = json.loads(r_str[start:end])
-    share_df = pd.DataFrame(
-        json_data,
-    )
+    share_df = pd.DataFrame(json_data)
     share_df.columns = ["date", "outstanding_share"]
-    share_df["date"] = pd.to_datetime(share_df["date"], errors="coerce").dt.tz_localize(
-        None
-    )
-    share_df["outstanding_share"] = pd.to_numeric(
-        share_df["outstanding_share"], errors="coerce"
-    )
+    share_df["date"] = pd.to_datetime(share_df["date"], errors="coerce").dt.tz_localize(None)
+    share_df["outstanding_share"] = pd.to_numeric(share_df["outstanding_share"], errors="coerce")
     share_df.set_index("date", inplace=True)
     # -------- 合并并计算换手率,调整列顺序 --------
     big_df = pd.merge(data_df, share_df, on="date", how="left")
@@ -169,13 +123,9 @@ def stock_history_data_sina(
     # -------- 复权处理 --------
     if adjust in {"hfq", "qfq"}:
         factor_df = _get_fq_factor(adjust)
-        factor_df[f"{adjust}_factor"] = pd.to_numeric(
-            factor_df[f"{adjust}_factor"], errors="coerce"
-        )
+        factor_df[f"{adjust}_factor"] = pd.to_numeric(factor_df[f"{adjust}_factor"], errors="coerce")
         factor_df.set_index("date", inplace=True)
-        big_df = pd.merge(
-            big_df, factor_df, on="date", how="outer"
-        )  # how="inner"/"outer"/
+        big_df = pd.merge(big_df, factor_df, on="date", how="outer")  # how="inner"/"outer"/
         big_df = big_df.ffill().dropna()
         for col in ["open", "high", "low", "close"]:
             if adjust == "hfq":
@@ -183,45 +133,17 @@ def stock_history_data_sina(
             else:
                 big_df[col] /= big_df[f"{adjust}_factor"]
         n = 2 if code.startswith(("6", "3", "0")) else 3
-        big_df[["open", "high", "low", "close"]] = big_df[
-            ["open", "high", "low", "close"]
-        ].round(n)
+        big_df[["open", "high", "low", "close"]] = big_df[["open", "high", "low", "close"]].round(n)
     # -------- 公共收尾处理 --------
-    temp_df = big_df[
-        [
-            "code",
-            "open",
-            "close",
-            "high",
-            "low",
-            "volume",
-            "value",
-            "turnover",
-            "outstanding_share",
-        ]
-    ]
+    temp_df = big_df[["code", "open", "close", "high", "low", "volume", "value", "turnover", "outstanding_share"]]
     temp_df = temp_df.sort_index()
     start_date_ts = pd.to_datetime(start_date)
     end_date_ts = pd.to_datetime(end_date)
     temp_df = temp_df.loc[start_date_ts:end_date_ts].reset_index()
     temp_df["date"] = pd.to_datetime(temp_df["date"], errors="coerce")
-    c1 = [
-        "open",
-        "close",
-        "high",
-        "low",
-        "volume",
-        "value",
-        "turnover",
-        "outstanding_share",
-    ]
+    c1 = ["open", "close", "high", "low", "volume", "value", "turnover", "outstanding_share"]
     temp_df[c1] = temp_df[c1].apply(pd.to_numeric, errors="coerce").astype(float)
-    temp_df = temp_df.loc[:, ~temp_df.columns.duplicated()].drop_duplicates(
-        subset=[
-            "date",
-            "close",
-        ]
-    )
+    temp_df = temp_df.loc[:, ~temp_df.columns.duplicated()].drop_duplicates(subset=["date", "close"])
     temp_df = temp_df.dropna().reset_index(drop=True)
     return temp_df
 
@@ -240,28 +162,15 @@ def stock_data_sina_needed(code, n: int = -1):
     ]
     """
     today_date = datetime.datetime.now().strftime("%Y%m%d")
-    start_date = (
-        "19900101"
-        if n == -1
-        else str(int(today_date[0:4]) - n) + today_date[4:6] + "01"
-    )
+    start_date = "19900101" if n == -1 else str(int(today_date[0:4]) - n) + today_date[4:6] + "01"
     a = stock_history_data_sina(code, start_date, today_date)
     b = stock_history_data_sina(code, start_date, today_date, adjust="hfq")
     if a.empty or b.empty:
         return pd.DataFrame()
     b = b[["date", "open", "close", "high", "low"]]
-    b = b.rename(
-        columns={
-            "open": "hfq_open",
-            "close": "hfq_close",
-            "high": "hfq_high",
-            "low": "hfq_low",
-        }
-    )
+    b = b.rename(columns={"open": "hfq_open", "close": "hfq_close", "high": "hfq_high", "low": "hfq_low"})
     c = a.merge(b, left_on="date", right_on="date")
-    c = c.loc[:, ~c.columns.duplicated()].drop_duplicates(
-        subset=["date", "close"],
-    )
+    c = c.loc[:, ~c.columns.duplicated()].drop_duplicates(subset=["date", "close"])
     c = c.dropna().reset_index()
     c["v"] = (c["high"] + c["low"] + c["close"]) * c["volume"] / 3
     c["p"] = abs(c["v"] - c["value"]) / c["v"]

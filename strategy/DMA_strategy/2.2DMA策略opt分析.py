@@ -7,24 +7,20 @@ txt = []
 i = 1
 for line in f:
     txtline = line.strip()
-    if txtline == "":
-        next
-    else:
+    if txtline != "":
         i += 1
         ret_1 = re.search(r"总资金 \d+\.\d\d", txtline)
-        ret = re.search(r"\d+", ret_1.group())
-        timeline_1 = re.search(r"快线\d+日", txtline)
-        timeline1 = re.search(r"\d+", timeline_1.group())
-        timeline_2 = re.search(r"慢线\d+日", txtline)
-        timeline2 = re.search(r"\d+", timeline_2.group())
-        # print(ret.group(),timeline1.group(),timeline2.group())
-        txt.append(
-            [
-                float(timeline1.group()),
-                float(timeline2.group()),
-                float(ret.group()),
-            ]
-        )
+        if ret_1:
+            ret = re.search(r"\d+", ret_1.group())
+            timeline_1 = re.search(r"快线\d+日", txtline)
+            if timeline_1:
+                timeline1 = re.search(r"\d+", timeline_1.group())
+                timeline_2 = re.search(r"慢线\d+日", txtline)
+                if timeline_2:
+                    timeline2 = re.search(r"\d+", timeline_2.group())
+                    # print(ret.group(),timeline1.group(),timeline2.group())
+                    if timeline1 and timeline2 and ret:
+                        txt.append([float(timeline1.group()), float(timeline2.group()), float(ret.group())])
 arr = np.array(txt)
 arr_sorted = arr[arr[:, 2].argsort()]
 from collections import defaultdict

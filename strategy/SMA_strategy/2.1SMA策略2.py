@@ -6,232 +6,123 @@ import os
 import sys
 
 
-class Cerebro:
-
-    def __init__(
-        self,
-        df,
-        start_date,
-        end_date,
-        strategy_class,
-        strategy_params={},
-        cash=1000000,
-        buy_comm=0.0002,
-        sell_comm=0.0002,
-    ):
-        # data
-        self.init_df = df
-        self.start_date = start_date
-        self.end_date = end_date
-        # strategy
-        self.strategy_class = strategy_class  # 存储策略类，例如 SimpleMAStrategy
-        self.strategy_params = (
-            strategy_params  # 存储策略参数字典，例如 {'maperiod': 30}
-        )
-        # cash & commission
-        self.cash = cash
-        self.buy_comm_rate = buy_comm
-        self.sell_comm_rate = sell_comm
-        # needed list
-        self.date_list1 = []
-        self.state_list2 = []
-        self.hold_position_list3 = []
-        self.comm_list4 = []
-        self.buy_cost_list5 = []
-        self.hold_cost_list6 = []
-        self.cash_list7 = []
-        self.hold_value_list8 = []
-        self.gross_pnl_list9 = []
-        self.net_pnl_list10 = []
-        self.history_list11 = []
-        self.tot_value_list12 = []
-        self.bench_value_list13 = []
-
-    def _record_daily_list(
-        self,
-    ):
-        self.date_list1.append(self.date_i)
-        self.state_list2.append(self.state)
-        self.hold_position_list3.append(self.hold_position)
-        self.comm_list4.append(self.comm)
-        self.buy_cost_list5.append(self.buy_cost)
-        self.hold_cost_list6.append(self.hold_cost)
-        self.cash_list7.append(self.cash)
-        self.hold_value_list8.append(self.hold_value)
-        self.gross_pnl_list9.append(self.gross_pnl)
-        self.net_pnl_list10.append(self.net_pnl)
-        self.history_list11.append(self.history)
-        self.tot_value_list12.append(self.tot_value)
-        self.bench_value_list13.append(self.bench_value)
-
-    def _prepare_data(self):
-        strategy = self.strategy_class(self.init_df, self.strategy_params)
-        self.df = strategy.generate_signal()
-
-        if any(self.df["open"] <= 0) or any(self.df["close"] <= 0):
-            raise ValueError("'open','close'列数据存在零或负数")
-        self.start_date = pd.to_datetime(self.start_date)
-        self.end_date = pd.to_datetime(self.end_date)
-        self.df = self.df.loc[
-            (self.df["date"] >= self.start_date) & (self.df["date"] <= self.end_date), :
-        ]
-        self.date_i = self.df.iloc[0]["date"].date()
-        self.state = ""
-        self.hold_position = 0
-        self.comm = 0
-        self.buy_cost = 0
-        self.hold_cost = 0
-        self.hold_value = 0
-        self.gross_pnl = 0
-        self.net_pnl = 0
-        self.history = ""
-        self.tot_value = self.cash
-        self.bench_value = self.cash
-        self._record_daily_list()
-
-    def _execute_buy(self, buy_size):
-        self.buy_price = self.open_i
-        comm = self.buy_price * buy_size * self.buy_comm_rate
-        buy_cost = self.buy_price * buy_size
-        if buy_size <= 0 or self.cash < buy_cost + comm:
-            self.state = ""
-            return
-        self.buy_cost = buy_cost
-        self.comm = comm
-        self.hold_cost = self.buy_cost + self.comm
-        self.buy_price_recent = self.buy_price
-        self.cash -= self.hold_cost
-        self.value = self.close_i * buy_size + self.cash
-        self.hold_position += buy_size
-        self.history = f"{self.date_i}: buy {self.hold_position}股@ {self.buy_price:.2f}价格, comm {self.comm:.2f}, 收盘后净值 {self.value:.2f}"
-        self.state = "Buy"
-        self.gross_pnl = 0
-        self.net_pnl = 0
-
-    def _execute_sell(self):
-        sell_price = self.open_i
-        self.comm = self.hold_position * sell_price * self.sell_comm_rate
-        self.cash = self.cash + (self.hold_position * sell_price - self.comm)
-        self.gross_pnl = (sell_price - self.buy_price) * self.hold_position
-        self.net_pnl = (
-            (sell_price - self.buy_price) * self.hold_position
-            - self.buy_price * self.hold_position * self.buy_comm_rate
-            - self.comm
-        )
-        self.value = self.cash
-        self.hold_cost = 0
-        self.buy_cost = 0
-        self.history = (
-            f"{self.date_i}: sell {self.hold_position}股@ {sell_price:.2f}价格, comm {self.comm:.2f}, 清仓后净值 {self.value:.2f}\n"
-            f"{self.date_i}: g_pnl {self.gross_pnl:.2f},n_pnl {self.net_pnl:.2f}"
-        )
-        self.hold_position = 0
-        self.state = "Sell"
-
-    def run(self):
-        self._prepare_data()
-        for i in range(len(self.df)):
-            self.row_i = self.df.iloc[i]
-            self.pre_close_i = self.row_i["pre_close"]
-            self.date_i = self.row_i["date"].date()
-            self.close_i = self.row_i["close"]
-            self.open_i = self.row_i["open"]
-            if self.row_i["buy"] and self.hold_position == 0:
-                buy_size = int((self.cash * 0.98) / (self.pre_close_i * 100)) * 100
-                self._execute_buy(buy_size)
-            elif self.row_i["sell"] and self.hold_position > 0:
-                self._execute_sell()
-            else:
-                self.state = ""
-                self.history = ""
-                self.comm = 0
-                self.gross_pnl = 0
-                self.net_pnl = 0
-            if i == 0:
-                self.first_cash = self.cash
-                self.first_hold_position = self.hold_position
-            self.hold_value = self.hold_position * self.row_i["close"]
-            self.tot_value = self.cash + self.hold_value
-            self.bench_value = (
-                self.first_cash + self.first_hold_position * self.row_i["close"]
-            )
-            if i == len(self.df) - 1 and self.hold_position > 0:
-                self.gross_pnl = (
-                    (self.row_i["close"] - self.buy_price) * self.hold_position
-                    - self.buy_price * self.hold_position * self.buy_comm_rate
-                )
-                self.net_pnl = self.gross_pnl
-                self.history = (
-                    f"{self.date_i}: 持有 {self.hold_position}股@{self.row_i['close']:.2f}价格,"
-                    f"n_pnl {self.net_pnl:.2f} 期末总资金 {self.tot_value:.2f}"
-                )
-            self._record_daily_list()
-        out_df = pd.DataFrame(
-            {
-                "date": self.date_list1,
-                "state": self.state_list2,
-                "hold_position": self.hold_position_list3,
-                "comm": self.comm_list4,
-                "buy_cost": self.buy_cost_list5,
-                "hold_cost": self.hold_cost_list6,
-                "cash": self.cash_list7,
-                "hold_value": self.hold_value_list8,
-                "gross_pnl": self.gross_pnl_list9,
-                "net_pnl": self.net_pnl_list10,
-                "value": self.tot_value_list12,
-                "bench_value": self.bench_value_list13,
-            }
-        )
-        out_df["date"] = pd.to_datetime(out_df["date"])
-        df_log = pd.DataFrame(
-            {
-                "history": self.history_list11,
-            }
-        )
-        big_df = pd.merge(self.df, out_df, on="date")
-        df2 = big_df[
-            [
-                "date",
-                "open",
-                "close",
-                "state",
-                "hold_position",
-                "comm",
-                "buy_cost",
-                "value",
-                "gross_pnl",
-                "net_pnl",
-            ]
-        ]
-        big_df.to_csv("strategy/sma.csv")
-        return big_df, self.history_list11
-
-
 # --- 策略类 ---
 class SimpleMAStrategy:
 
-    def __init__(self, df, params):
-        need_columns = {
-            "date",
-            "open",
-            "close",
-        }
-        if need_columns <= set(df.columns):
-            df["pre_close"] = df["close"].shift(1)
-            self.df = df[["date", "open", "close", "pre_close"]].copy()
-        else:
-            raise ValueError(f"输入数据没有列{need_columns}")
+    def __init__(self, df: pd.DataFrame, params: dict):
+        """策略类的构造函数。"""
+        need_columns = {"date", "open", "close"}
+        if not need_columns.issubset(df.columns):
+            missing = need_columns - set(df.columns)
+            raise ValueError(f"输入数据缺少必需的列: {missing}")
+        self.df = df[["date", "open", "close"]].copy()
         self.ma_params = params
 
-    def generate_signal(self):
+    def generate_signal(self) -> pd.DataFrame:
+        """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
         ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
-        self.df[f"ma{ma_period}"] = (
-            self.df["pre_close"].rolling(window=ma_period).mean()
-        )
-        self.df["buy"] = (self.df["pre_close"] - self.df[f"ma{ma_period}"]) >= 1e-4
-        self.df["sell"] = (self.df["pre_close"] - self.df[f"ma{ma_period}"]) <= 1e-4
-        self.start_index = self.df[f"ma{ma_period}"].first_valid_index() or 0
-        return self.df[self.start_index :].reset_index()
+        ma_col_name = f"ma{ma_period}"
+        # 1. 准备用于计算的数据
+        self.df["pre_close"] = self.df["close"].shift(1)
+        # 2. 计算技术指标 (Moving Average)
+        self.df[ma_col_name] = self.df["pre_close"].rolling(window=ma_period).mean()
+        self.df.dropna(subset=[ma_col_name], inplace=True)
+        if self.df.empty:
+            return self.df
+        # 3. 生成交易信号 (Signal Generation)
+        tolerance = 1e-5
+        is_close = np.isclose(self.df["pre_close"], self.df[ma_col_name], rtol=tolerance)
+        is_strictly_above = self.df["pre_close"] > self.df[ma_col_name]
+        # 状态1: 明确在上方 (在上方且不处于close状态)
+        state_above = is_strictly_above & (~is_close)
+        # 状态2: 明确在下方 (不在上方且不处于close状态)
+        state_below = (~is_strictly_above) & (~is_close)
+        conditions = [state_above, state_below]
+        choices = [1, -1]
+        state_series = pd.Series(np.select(conditions, choices, default=np.nan), index=self.df.index)
+        state_series_filled = state_series.ffill().fillna(0)
+        self.df["buy"] = (state_series_filled == 1) & (state_series_filled.shift(1) == -1)
+        self.df["sell"] = (state_series_filled == -1) & (state_series_filled.shift(1) == 1)
+        # 4. 返回包含信号的DataFrame
+        return self.df.reset_index(drop=True)
+
+
+class SimpleMAStrategy2:
+
+    def __init__(self, df: pd.DataFrame, params: dict):
+        """策略类的构造函数。"""
+        need_columns = {"date", "open", "close"}
+        if not need_columns.issubset(df.columns):
+            missing = need_columns - set(df.columns)
+            raise ValueError(f"输入数据缺少必需的列: {missing}")
+        self.df = df[["date", "open", "close"]].copy()
+        self.ma_params = params
+
+    def generate_signal(self) -> pd.DataFrame:
+        """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
+        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_col_name = f"ma{ma_period}"
+        # 1. 准备用于计算的数据
+        self.df["pre_close"] = self.df["close"].shift(1)
+        # 2. 计算技术指标 (Moving Average)
+        self.df[ma_col_name] = self.df["pre_close"].rolling(window=ma_period).mean()
+        self.df.dropna(subset=[ma_col_name], inplace=True)
+        if self.df.empty:
+            return self.df
+        # 3. 生成交易信号 (Signal Generation)
+        tolerance = 1e-5
+        is_close = np.isclose(self.df["pre_close"], self.df[ma_col_name], rtol=tolerance)
+        is_strictly_above = self.df["pre_close"] > self.df[ma_col_name]
+        # 状态1: 明确在上方 (在上方且不处于close状态)
+        state_above = is_strictly_above & (~is_close)
+        # 状态2: 明确在下方 (不在上方且不处于close状态)
+        state_below = (~is_strictly_above) & (~is_close)
+        conditions = [state_above, state_below]
+        choices = [1, -1]
+        state_series = pd.Series(np.select(conditions, choices, default=np.nan), index=self.df.index)
+        self.df["buy"] = state_series == 1
+        self.df["sell"] = state_series == -1
+        # 4. 返回包含信号的DataFrame
+        return self.df.reset_index(drop=True)
+
+
+class SimpleMAStrategy3:
+
+    def __init__(self, df: pd.DataFrame, params: dict):
+        """策略类的构造函数。"""
+        need_columns = {"date", "open", "close"}
+        if not need_columns.issubset(df.columns):
+            missing = need_columns - set(df.columns)
+            raise ValueError(f"输入数据缺少必需的列: {missing}")
+        self.df = df[["date", "open", "close"]].copy()
+        self.ma_params = params
+
+    def generate_signal(self) -> pd.DataFrame:
+        """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
+        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_col_name = f"ma{ma_period}"
+        # 1. 准备用于计算的数据
+        self.df["pre_close"] = self.df["close"].shift(1)
+        # 2. 计算技术指标 (Moving Average)
+        self.df[ma_col_name] = self.df["pre_close"].rolling(window=ma_period).mean()
+        self.df.dropna(subset=[ma_col_name], inplace=True)
+        if self.df.empty:
+            return self.df
+        # 3. 生成交易信号 (Signal Generation)
+        tolerance = 1e-5
+        is_close = np.isclose(self.df["pre_close"], self.df[ma_col_name], rtol=tolerance)
+        is_strictly_above = self.df["pre_close"] > self.df[ma_col_name]
+        # 状态1: 明确在上方 (在上方且不处于close状态)
+        state_above = is_strictly_above & (~is_close)
+        # 状态2: 明确在下方 (不在上方且不处于close状态)
+        state_below = (~is_strictly_above) & (~is_close)
+        conditions = [state_above, state_below]
+        choices = [1, -1]
+        state_series = pd.Series(np.select(conditions, choices, default=np.nan), index=self.df.index)
+        self.df["buy"] = state_series == 1
+        self.df["sell"] = state_series == -1
+        # 4. 返回包含信号的DataFrame
+        return self.df.reset_index(drop=True)
 
 
 # --- 主程序入口 ---
@@ -260,46 +151,53 @@ if __name__ == "__main__":
 
     start_date = "2015-04-07"
     end_date = "2030-01-01"
-    # log_path=dir+'/2.1SMAlog2.txt'
-    # html_path=dir+'/2.1SMAlog2.html'
-    log_path = ""
-    html_path = ""
+
     initial_cash = 1000000
     commission_rate = 0.0003
-    isdraw = False
+
     # *定义策略参数字典
     # 向 Cerebro 传递策略类和参数字典
+    from core_backtrader import Cerebro
+
     strategy_params = {"maperiod": 60}
     time_init = time.time()
     cerebro = Cerebro(
         df,
         start_date,
         end_date,
-        strategy_class=SimpleMAStrategy,
+        strategy_class=SimpleMAStrategy3,
         strategy_params=strategy_params,
         cash=initial_cash,
         buy_comm=commission_rate,
         sell_comm=commission_rate,
     )
     t1 = time.time()
-    big_df, logs = cerebro.run()
+    big_df = cerebro.run()
     t2 = time.time()
     print(f"回测用时: {(t2-t1):.2f}s")
-    from expand import print_results, plot_results, generate_html_report, score_strategy
+    big_df.to_csv("strategy/sma.csv")
+    df2 = big_df[["date", "state", "hold_position", "comm", "buy_cost", "total_value", "gross_pnl", "net_pnl"]]
+    # 拓展功能
+    from expand import plot_performance, generate_html_report, print_results, score_strategy
 
-    title_str = f"SMA{strategy_params.get('maperiod',)}"
-    dict_all = print_results(
-        big_df[["date", "value", "bench_value", "state", "net_pnl"]], title_str
-    )
-    if isdraw:
-        title_str = f"策略资产净值曲线 (MA={strategy_params.get('maperiod', 30)})"
-        plot_results(
-            big_df[["date", "value", "bench_value", "state", "net_pnl"]], title_str
-        )
-    if html_path:
-        generate_html_report(html_path, logs, dict_all)
+    strategy_name = f"SMA(MA={strategy_params.get('maperiod', 30)})"
+    is_draw = False
+    is_html = False
+    if is_draw:
+        title_str = f"策略资产净值曲线 {strategy_name}"
+        plot_path = os.path.join(dir, f"{strategy_name}.png")  # png/jpg
+        df = big_df[["date", "total_value", "bench_value"]].copy()
+        df["total_value"] = df["total_value"] / initial_cash
+        df["bench_value"] = df["bench_value"] / initial_cash
+        plot_performance(df, title_str, plot_path)
+    title_str = strategy_name
+    dict_all = print_results(big_df[["date", "total_value", "bench_value", "state", "hold_position", "net_pnl"]], initial_cash, title_str)
+    if is_html:
+        html_path = os.path.join(dir, f"{strategy_name}.html")
+        generate_html_report(html_path, big_df[["date", "history_log"]], dict_all)
     score = score_strategy(dict_all)
-
+    t3 = time.time()
+    print(t3 - t1)
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]
     # ma_list=[ 25,30,35,40,45,50]
     # ma_list=[x for x in range(35,48)]

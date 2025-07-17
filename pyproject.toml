@@ -1,0 +1,6 @@
+[tool.black]
+line-length = 160
+target-version = ['py310'] # 指定你的项目兼容的 Python 版本
+# skip-string-normalization = true # 如果不想让 black 统一引号，可以开启这个
+# skip-string-normalization = true  # 不自动转换单双引号
+skip-magic-trailing-comma = true  # 禁用逗号触发的自动换行

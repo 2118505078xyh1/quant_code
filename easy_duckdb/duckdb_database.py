@@ -92,9 +92,7 @@ if os.path.exists(data_path1) and os.path.getsize(data_path1) > 0:
         if fname.endswith(".parquet") and os.path.getsize(fpath) == 0:
             print(f"删除空文件: {fname}")
             os.remove(fpath)
-    df = duckdb.query(
-        f"""SELECT * FROM parquet_scan('{data_path1}/*.parquet')"""
-    ).to_df()
+    df = duckdb.query(f"""SELECT * FROM parquet_scan('{data_path1}/*.parquet')""").to_df()
     if not df.empty:
         print(df.columns)
         con.register("tmp_df", df)  # 注册视图view

@@ -19,9 +19,7 @@ def get_code_duckdb(table_name: str) -> list[str]:
         con.close()
         print("初始化完成")
     con = duckdb.connect(database_path)
-    df_codes = con.execute(
-        f"SELECT DISTINCT code FROM {table_name} where date=DATE '2025-03-31';"
-    ).fetchdf()
+    df_codes = con.execute(f"SELECT DISTINCT code FROM {table_name} where date=DATE '2025-03-31';").fetchdf()
     codes = {}
     if not df_codes.empty:
         codes = set(df_codes["code"])
@@ -62,9 +60,7 @@ def get_need_codes(csv_name) -> list[str]:
 if __name__ == "__main__":
 
     duckdb_codes = get_code_duckdb(table_name="stocks_data_finance")
-    print(
-        f"本地duckdb数据库中已找到 {len(duckdb_codes)} 只股票。\n{duckdb_codes[0:20]}"
-    )
+    print(f"本地duckdb数据库中已找到 {len(duckdb_codes)} 只股票。\n{duckdb_codes[0:20]}")
 
     csv_codes = get_code_csv(csv_name="hs300.csv")
     print(f"本地csv中已找到 {len(csv_codes)} 只股票。\n{csv_codes[0:20]}")
@@ -72,7 +68,5 @@ if __name__ == "__main__":
     parquet_codes = get_code_parquet(stocks_data_finance_path)
     print(f"本地parquet中已找到 {len(parquet_codes)} 只股票。\n{parquet_codes[0:20]}")
 
-    need_codes = (
-        get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")
-    )
+    need_codes = get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")
     print(f"需要下载 {len(need_codes)} 只股票。\n{need_codes[0:20]}")

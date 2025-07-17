@@ -6,14 +6,7 @@ import numpy as np
 
 def standardize_dataframe(df):
     """标准化DataFrame列名。"""
-    rename_map = {
-        "date": "Date",
-        "open": "Open",
-        "high": "High",
-        "low": "Low",
-        "close": "Close",
-        "volume": "Volume",
-    }
+    rename_map = {"date": "Date", "open": "Open", "high": "High", "low": "Low", "close": "Close", "volume": "Volume"}
     df = df.rename(columns=rename_map)
     required_cols = ["Date", "Open", "High", "Low", "Close", "Volume"]
     for col in required_cols:
@@ -84,12 +77,7 @@ def calculate_indicators(df, params):
 
 def find_macd_cross(macd, signal):
     """寻找MACD金叉和死叉点。"""
-    if (
-        macd is None
-        or not isinstance(macd, pd.Series)
-        or signal is None
-        or not isinstance(signal, pd.Series)
-    ):
+    if macd is None or not isinstance(macd, pd.Series) or signal is None or not isinstance(signal, pd.Series):
         return np.array([]), np.array([])
     diff = macd - signal
     buy_signals = np.where((diff.shift(1) < 0) & (diff >= 0))[0]

@@ -30,12 +30,7 @@ df["code"] = df["code"].astype(str)
 grouped = df.groupby(["code"])
 for code, data_df in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
     data_df.to_parquet(
-        temp_path,
-        engine="pyarrow",
-        compression="snappy",
-        partition_cols=["code"],
-        index=False,
-        existing_data_behavior="overwrite_or_ignore",
+        temp_path, engine="pyarrow", compression="snappy", partition_cols=["code"], index=False, existing_data_behavior="overwrite_or_ignore"
     )  #'delete_matching'	删除匹配再写 'overwrite_or_ignore'	覆盖或跳过 'error'（默认）	报错
 if overwrite:
     print("♻️ 删除原数据目录并替换...")

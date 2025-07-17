@@ -8,16 +8,7 @@ from .strategies import BaseStrategy
 
 
 class Cerebro:
-    def __init__(
-        self,
-        data,
-        strategy_class,
-        strategy_params,
-        cash,
-        commission,
-        start_date,
-        end_date,
-    ):
+    def __init__(self, data, strategy_class, strategy_params, cash, commission, start_date, end_date):
         if not issubclass(strategy_class, BaseStrategy):
             raise TypeError("strategy_class必须是BaseStrategy的子类")
 
@@ -35,16 +26,10 @@ class Cerebro:
         """为特定策略计算所需的上一期指标值"""
         params = self.strategy.params
         if self.strategy.__class__.__name__ == "DoubleMAStrategy":
-            self.df[f'prev_sma_{params.get("short_maperiod")}'] = self.df[
-                f'sma_{params.get("short_maperiod")}'
-            ].shift(1)
-            self.df[f'prev_sma_{params.get("long_maperiod")}'] = self.df[
-                f'sma_{params.get("long_maperiod")}'
-            ].shift(1)
+            self.df[f'prev_sma_{params.get("short_maperiod")}'] = self.df[f'sma_{params.get("short_maperiod")}'].shift(1)
+            self.df[f'prev_sma_{params.get("long_maperiod")}'] = self.df[f'sma_{params.get("long_maperiod")}'].shift(1)
         if self.strategy.__class__.__name__ == "SingleMAStrategy":
-            self.df[f'prev_sma_{params.get("maperiod")}'] = self.df[
-                f'sma_{params.get("maperiod")}'
-            ].shift(1)
+            self.df[f'prev_sma_{params.get("maperiod")}'] = self.df[f'sma_{params.get("maperiod")}'].shift(1)
             self.df["prev_close"] = self.df["Close"].shift(1)
 
     def run(self):
@@ -68,17 +53,11 @@ class Cerebro:
                 first_trade_date = data_row["Date"]
 
             if first_trade_date is not None:
-                self.value_curve.append(
-                    {"date": data_row["Date"], "value": current_value}
-                )
+                self.value_curve.append({"date": data_row["Date"], "value": current_value})
 
         if self.position > 0:
             last_data = self.df.iloc[-1]
-            self._execute_sell(
-                last_data,
-                last_data["Date"].strftime("%Y-%m-%d"),
-                is_final_liquidation=True,
-            )
+            self._execute_sell(last_data, last_data["Date"].strftime("%Y-%m-%d"), is_final_liquidation=True)
 
         self.elapsed_time = time.time() - start_time
         return self.generate_report()
@@ -107,9 +86,7 @@ class Cerebro:
 
         proceeds = self.position * sell_price * (1 - self.commission)
         pnl = (sell_price - self.buy_price) * self.position
-        self.history.append(
-            f"{date_str}: sell {self.position}股 @ {sell_price:.2f}, PnL: {pnl:.2f}"
-        )
+        self.history.append(f"{date_str}: sell {self.position}股 @ {sell_price:.2f}, PnL: {pnl:.2f}")
 
         self.cash += proceeds
         self.position = 0
@@ -120,31 +97,21 @@ class Cerebro:
             return "没有产生交易或净值数据，无法生成报告。", None
 
         value_df = pd.DataFrame(self.value_curve).set_index("date")
-        bench_start_price = self.df[self.df["Date"] == value_df.index[0]]["Close"].iloc[
-            0
-        ]
+        bench_start_price = self.df[self.df["Date"] == value_df.index[0]]["Close"].iloc[0]
         bench_df = self.df[self.df["Date"] >= value_df.index[0]]["Close"]
         value_df["bench_value"] = self.init_cash * (bench_df / bench_start_price)
 
         end_val, start_val = value_df["value"].iloc[-1], self.init_cash
         total_return = (end_val / start_val) - 1
         num_years = (value_df.index[-1] - value_df.index[0]).days / 365.25
-        cagr = (
-            ((1 + total_return) ** (1 / num_years)) - 1
-            if num_years > 0 and total_return > -1
-            else 0
-        )
+        cagr = ((1 + total_return) ** (1 / num_years)) - 1 if num_years > 0 and total_return > -1 else 0
 
         rolling_max = value_df["value"].cummax()
         drawdown = (value_df["value"] - rolling_max) / rolling_max
         max_dd = drawdown.min()
 
         daily_returns = value_df["value"].pct_change().dropna()
-        sharpe = (
-            (daily_returns.mean() / daily_returns.std()) * np.sqrt(252)
-            if daily_returns.std() != 0
-            else 0
-        )
+        sharpe = (daily_returns.mean() / daily_returns.std()) * np.sqrt(252) if daily_returns.std() != 0 else 0
 
         report_text = (
             f"{'='*20} 回测结果及分析 {'='*20}\n"
@@ -172,13 +139,7 @@ class Cerebro:
         plt.rcParams["axes.unicode_minus"] = False
         fig, ax = plt.subplots(figsize=(12, 6))
         ax.plot(value_df.index, value_df["value"], label="策略净值", color="red")
-        ax.plot(
-            value_df.index,
-            value_df["bench_value"],
-            label="基准净值",
-            color="blue",
-            linestyle="--",
-        )
+        ax.plot(value_df.index, value_df["bench_value"], label="基准净值", color="blue", linestyle="--")
         ax.set_title("策略净值曲线", fontsize=16)
         ax.set_ylabel("资产净值")
         ax.legend()

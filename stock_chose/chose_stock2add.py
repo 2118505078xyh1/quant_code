@@ -16,11 +16,7 @@ for i in range(len(indexs)):
     code = df.iloc[i]["code"]  # 获取当前行的股票代码
     time.sleep(random.uniform(0.05, 0.3))  # 假设random已导入
     stock_info_df = ak.stock_individual_info_em(symbol=code)
-    if (
-        not stock_info_df.empty
-        and "value" in stock_info_df.columns
-        and len(stock_info_df["value"]) > 1
-    ):
+    if not stock_info_df.empty and "value" in stock_info_df.columns and len(stock_info_df["value"]) > 1:
         dic[code] = stock_info_df["value"].iloc[-2]
 df["industry"] = df["code"].map(dic)
 df.to_csv(path_csv, index=False)

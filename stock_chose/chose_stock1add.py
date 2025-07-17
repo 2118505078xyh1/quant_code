@@ -13,9 +13,7 @@ def stock_add(df_init):
     database_path = "<data_root>/quant_data.duckdb"
     con = duckdb.connect(f"{database_path}")
     table_name1 = "stocks_data_finance"
-    df = con.execute(
-        f"SELECT * FROM {table_name1} where code in {list_code} ;"
-    ).fetchdf()
+    df = con.execute(f"SELECT * FROM {table_name1} where code in {list_code} ;").fetchdf()
     # print(f"成功加载了 {len(all_finance_df)} 条财务数据，对应 {all_finance_df['code'].nunique()} 只股票。")
     # --- 预处理数据：排序以便后续按组计算 ---先按股票代码排序，再按日期排序，确保每只股票的数据是按时间顺序排列的。
     all_finance_df = df.sort_values(by=["code", "date"]).reset_index(drop=True)
@@ -48,11 +46,7 @@ def stock_add(df_init):
 
     # 将计算函数应用到每个股票组
     # 这会将 `all_finance_df` 按 'code' 分组，然后对每个组应用 `calculate_finance_metrics` 函数
-    result_df = (
-        all_finance_df.groupby("code", group_keys=False)
-        .apply(calculate_finance_metrics, include_groups=False)
-        .reset_index()
-    )
+    result_df = all_finance_df.groupby("code", group_keys=False).apply(calculate_finance_metrics, include_groups=False).reset_index()
     df_merged = pd.merge(df_init, result_df, on="code", how="inner")
     return df_merged
 
@@ -61,12 +55,8 @@ if __name__ == "__main__":
     database_path = "<data_root>/quant_data.duckdb"
     table_name1 = "stocks_data_finance"
     dirname1 = os.path.dirname(__file__)
-    csv_path = os.path.join(
-        dirname1, "stockpool1.csv"
-    )  #'<data_root>/stock_chose/stockpool1.csv'
-    save_path = os.path.join(
-        dirname1, "stockpool1add.csv"
-    )  #'<data_root>/stock_chose/stockpool1add.csv'
+    csv_path = os.path.join(dirname1, "stockpool1.csv")  #'<data_root>/stock_chose/stockpool1.csv'
+    save_path = os.path.join(dirname1, "stockpool1add.csv")  #'<data_root>/stock_chose/stockpool1add.csv'
     # --- 在这里定义你想要查询的股票列表 ---
     time_init = time.time()
     df_init = pd.read_csv(csv_path)
@@ -81,9 +71,7 @@ if __name__ == "__main__":
         print(f"--- 开始获取 {len(list_code)} 只股票的最新财务数据 ---")
         load_columns = ["code", "date", "净利润", "销售毛利率", "roe"]
         con = duckdb.connect(f"{database_path}")
-        df = con.execute(
-            f"SELECT * FROM {table_name1} where code in {list_code} ;"
-        ).fetchdf()
+        df = con.execute(f"SELECT * FROM {table_name1} where code in {list_code} ;").fetchdf()
         df = df[load_columns]
         print(f"成功加载了 {len(df)} 条财务数据，对应 {df['code'].nunique()} 只股票。")
         # --- 预处理数据：排序以便后续按组计算 ---先按股票代码排序，再按日期排序，确保每只股票的数据是按时间顺序排列的。
@@ -117,11 +105,7 @@ if __name__ == "__main__":
 
         # 将计算函数应用到每个股票组
         # 这会将 `all_finance_df` 按 'code' 分组，然后对每个组应用 `calculate_finance_metrics` 函数
-        result_df = (
-            all_finance_df.groupby("code", group_keys=False)
-            .apply(calculate_finance_metrics, include_groups=False)
-            .reset_index()
-        )
+        result_df = all_finance_df.groupby("code", group_keys=False).apply(calculate_finance_metrics, include_groups=False).reset_index()
         result_df["roe"] = result_df["roe"].round(2)
         result_df["gpm"] = result_df["gpm"].round(2)
         result_df["profit_yoy"] = result_df["profit_yoy"].round(2)
@@ -129,9 +113,7 @@ if __name__ == "__main__":
         # 保存到 CSV，并指定 encoding='utf-8-sig' 避免 Excel 打开乱码，index=False 避免写入额外索引列
         df_merged.to_csv(csv_path, index=False, encoding="utf-8-sig")
         # 将结果转换为DataFrame并按ROE降序排序
-        latest_df = result_df.sort_values(by="roe", ascending=False).reset_index(
-            drop=True
-        )
+        latest_df = result_df.sort_values(by="roe", ascending=False).reset_index(drop=True)
         if not latest_df.empty:
             print("\n--- 最新查询结果 ---")
             print(latest_df.head(3))

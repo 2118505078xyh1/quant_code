@@ -28,23 +28,10 @@ if __name__ == "__main__":
         base_price = 100
         open_prices = base_price + np.random.uniform(-1, 1, 500).cumsum()
         close_prices = open_prices + np.random.uniform(-0.5, 0.5, 500)
-        high_prices = np.maximum(open_prices, close_prices) + np.random.uniform(
-            0, 0.5, 500
-        )
-        low_prices = np.minimum(open_prices, close_prices) - np.random.uniform(
-            0, 0.5, 500
-        )
+        high_prices = np.maximum(open_prices, close_prices) + np.random.uniform(0, 0.5, 500)
+        low_prices = np.minimum(open_prices, close_prices) - np.random.uniform(0, 0.5, 500)
         volumes = np.random.randint(100000, 1000000, 500)
-        raw_df = pd.DataFrame(
-            {
-                "日期": dates,
-                "开盘": open_prices,
-                "收盘": close_prices,
-                "最高": high_prices,
-                "最低": low_prices,
-                "成交量": volumes,
-            }
-        )
+        raw_df = pd.DataFrame({"日期": dates, "开盘": open_prices, "收盘": close_prices, "最高": high_prices, "最低": low_prices, "成交量": volumes})
     window = StockChartWindow(raw_df)
     window.show()
     sys.exit(app.exec())

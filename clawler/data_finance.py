@@ -13,9 +13,7 @@ def get_stocks_code() -> list[str]:
     import akshare as ak
 
     df = ak.stock_info_a_code_name()
-    return df[
-        df["code"].str.startswith(("000", "001", "002", "600", "601", "603", "605"))
-    ]["code"].tolist()
+    return df[df["code"].str.startswith(("000", "001", "002", "600", "601", "603", "605"))]["code"].tolist()
 
 
 def get_stocks_code1() -> list[str]:
@@ -57,9 +55,7 @@ def worker(code, output_dir):
 async def fetch_and_save_all(codes, output_dir, max_workers=10):
     loop = asyncio.get_running_loop()
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        tasks = [
-            loop.run_in_executor(executor, worker, code, output_dir) for code in codes
-        ]
+        tasks = [loop.run_in_executor(executor, worker, code, output_dir) for code in codes]
         results = await asyncio.gather(*tasks, return_exceptions=True)
     return sum(1 for r in results if r is True)
 

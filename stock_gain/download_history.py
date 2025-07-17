@@ -32,12 +32,7 @@ if not market_codes:
     raise ("需要下载的股票代码列表为空")
 print("正在读取本地已下载的股票代码列表...")
 try:
-    df_codes = pd.read_parquet(
-        data_root,
-        engine="pyarrow",
-        filters=[("date", "==", pd.to_datetime("2025-6-27"))],
-        columns=["code"],
-    )
+    df_codes = pd.read_parquet(data_root, engine="pyarrow", filters=[("date", "==", pd.to_datetime("2025-6-27"))], columns=["code"])
     downloaded_codes = set(df_codes["code"].unique())
     print(f"本地数据库中已找到 {len(downloaded_codes)} 只股票。")
 except Exception as e:
@@ -63,46 +58,19 @@ for i, part in enumerate(code_parts):
     if os.path.exists(part_file_path):
         print(f"临时文件 'missing_part_{part_num}.parquet' 已存在，跳过下载。")
         continue
-    print(
-        f"\n----- 开始下载第 {part_num}/{total_parts} 部分 ({len(codes_part)} 只股票) -----"
-    )
+    print(f"\n----- 开始下载第 {part_num}/{total_parts} 部分 ({len(codes_part)} 只股票) -----")
     part_data = []
     for code in tqdm(codes_part, desc=f"下载第 {part_num} 部分"):
         try:
-            stock_df = ak.stock_zh_a_hist(
-                symbol=code,
-                period="daily",
-                start_date="19900101",
-                end_date="22000101",
-                adjust="qfq",
-            )
+            stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
             if not stock_df.empty:
                 stock_df.rename(
-                    columns={
-                        "日期": "date",
-                        "开盘": "open",
-                        "收盘": "close",
-                        "最高": "high",
-                        "最低": "low",
-                        "成交量": "volume",
-                        "成交额": "amount",
-                    },
+                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
                     inplace=True,
                 )
                 stock_df["code"] = code
-                required_cols = [
-                    "date",
-                    "code",
-                    "open",
-                    "high",
-                    "low",
-                    "close",
-                    "volume",
-                    "amount",
-                ]
-                existing_cols = [
-                    col for col in required_cols if col in stock_df.columns
-                ]
+                required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
+                existing_cols = [col for col in required_cols if col in stock_df.columns]
                 part_data.append(stock_df[existing_cols])
             time.sleep(random.uniform(0, 0.3))
         except Exception as e:
@@ -117,11 +85,7 @@ for i, part in enumerate(code_parts):
 # 合并所有下载的临时分块文件
 print("\n----- 所有部分下载完成，开始合并临时文件 -----")
 newly_downloaded_data_list = []
-temp_files = [
-    os.path.join(temp1_root, f)
-    for f in os.listdir(temp1_root)
-    if f.endswith(".parquet")
-]
+temp_files = [os.path.join(temp1_root, f) for f in os.listdir(temp1_root) if f.endswith(".parquet")]
 if not temp_files:
     raise ("没有下载到任何新数据，流程结束。")
 for file_path in tqdm(temp_files, desc="读取临时分块"):
@@ -144,15 +108,9 @@ if newly_downloaded_data_list:
     new_df["month"] = new_df["date"].dt.month
     # 按(年, 月)分组，逐个分区进行合并
     grouped = new_df.groupby(["year", "month"])
-    for (year, month), data_for_month in tqdm(
-        grouped, desc="合并新数据到分区", total=len(grouped)
-    ):
+    for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
         data_for_month.to_parquet(
-            temp2_root,
-            engine="pyarrow",
-            compression="snappy",
-            partition_cols=["year", "month"],
-            existing_data_behavior="overwrite_or_ignore",
+            temp2_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
         )
     print("所有新数据已成功合并到数据库！")
 #  清理临时目录
@@ -160,6 +118,4 @@ shutil.rmtree(temp1_root)
 print("正在清理临时分块文件...")
 shutil.rmtree(data_root)
 shutil.move(temp2_root, data_root)
-print(
-    f"已成功删除临时目录: {temp1_root}\n查漏补缺流程全部完成！\n总用时{time.time()-time_init:.2f}s"
-)
+print(f"已成功删除临时目录: {temp1_root}\n查漏补缺流程全部完成！\n总用时{time.time()-time_init:.2f}s")

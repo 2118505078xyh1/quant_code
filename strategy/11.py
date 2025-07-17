@@ -1,6 +1,3 @@
-def f(x, y):
-    print(x + y)
+import backtrader as bt
 
-
-f(1, 2)
-a = 1
+print("Import finished.")

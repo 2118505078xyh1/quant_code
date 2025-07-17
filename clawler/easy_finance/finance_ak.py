@@ -15,14 +15,7 @@ def to_float(columns: list[str], df: pd.DataFrame) -> pd.DataFrame:
     :param df: 待处理的 DataFrame
     :return: 数值已标准化的 DataFrame
     """
-    unit_multipliers = OrderedDict(
-        [
-            ("万亿", 1e12),
-            ("亿", 1e8),
-            ("万", 1e4),
-            ("%", 0.01),
-        ]
-    )
+    unit_multipliers = OrderedDict([("万亿", 1e12), ("亿", 1e8), ("万", 1e4), ("%", 0.01)])
     invalid_values = {"false", "true", "--", "none", "nan", ""}
 
     for col in columns:
@@ -39,11 +32,7 @@ def to_float(columns: list[str], df: pd.DataFrame) -> pd.DataFrame:
         for unit, multiplier in unit_multipliers.items():
             mask = s.str.contains(unit, na=False)
             if mask.any():
-                cleaned = (
-                    s[mask]
-                    .str.replace(unit, "", regex=False)
-                    .str.replace(",", "", regex=False)
-                )
+                cleaned = s[mask].str.replace(unit, "", regex=False).str.replace(",", "", regex=False)
                 result[mask] = pd.to_numeric(cleaned, errors="coerce") * multiplier
                 handled |= mask
 
@@ -106,15 +95,7 @@ def get_deal_finance_a_sina(code: str = "600004") -> pd.DataFrame:
 
     for col in df.columns:
         df[col] = pd.to_numeric(df[col], errors="coerce").round(5)
-    percent_cols = [
-        "营业总收入增长率",
-        "归属母公司净利润增长率",
-        "毛利率",
-        "销售净利率",
-        "净资产收益率(ROE)",
-        "总资产报酬率(ROA)",
-        "资产负债率",
-    ]
+    percent_cols = ["营业总收入增长率", "归属母公司净利润增长率", "毛利率", "销售净利率", "净资产收益率(ROE)", "总资产报酬率(ROA)", "资产负债率"]
     for col in percent_cols:
         if col in df.columns:
             df[col] = (df[col] * 0.001).round(5)
@@ -174,9 +155,6 @@ if __name__ == "__main__":
     # print(stock_financial_analysis_indicator_df)
 
     time.sleep(10)
-    for path in [
-        temp_path1,
-        temp_path2,
-    ]:
+    for path in [temp_path1, temp_path2]:
         if os.path.exists(path):
             os.remove(path)

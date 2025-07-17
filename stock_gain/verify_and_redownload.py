@@ -34,9 +34,7 @@ class DataVerifier:
         self.temp_dir = temp_dir
 
         if not os.path.exists(self.data_root):
-            raise FileNotFoundError(
-                f"数据根目录不存在: {self.data_root}\n请先运行全量下载脚本。"
-            )
+            raise FileNotFoundError(f"数据根目录不存在: {self.data_root}\n请先运行全量下载脚本。")
 
         os.makedirs(self.temp_dir, exist_ok=True)
         print(f"数据校验器初始化成功，目标目录: {self.data_root}")
@@ -46,9 +44,7 @@ class DataVerifier:
         """高效地从Parquet数据集中获取所有已下载的股票代码。"""
         print("正在读取本地已下载的股票代码列表...")
         try:
-            df_codes = pd.read_parquet(
-                self.data_root, columns=["code"], engine="pyarrow"
-            )
+            df_codes = pd.read_parquet(self.data_root, columns=["code"], engine="pyarrow")
             downloaded_codes = set(df_codes["code"].unique())
             print(f"本地数据库中已找到 {len(downloaded_codes)} 只股票。")
             return downloaded_codes
@@ -77,47 +73,20 @@ class DataVerifier:
             print(f"临时文件 'missing_part_{part_num}.parquet' 已存在，跳过下载。")
             return
 
-        print(
-            f"\n----- 开始下载第 {part_num}/{total_parts} 部分 ({len(codes_part)} 只股票) -----"
-        )
+        print(f"\n----- 开始下载第 {part_num}/{total_parts} 部分 ({len(codes_part)} 只股票) -----")
         part_data = []
         for code in tqdm(codes_part, desc=f"下载第 {part_num} 部分"):
             for attempt in range(MAX_RETRIES):
                 try:
-                    stock_df = ak.stock_zh_a_hist(
-                        symbol=code,
-                        period="daily",
-                        start_date="19900101",
-                        end_date="22000101",
-                        adjust="qfq",
-                    )
+                    stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
                     if not stock_df.empty:
                         stock_df.rename(
-                            columns={
-                                "日期": "date",
-                                "开盘": "open",
-                                "收盘": "close",
-                                "最高": "high",
-                                "最低": "low",
-                                "成交量": "volume",
-                                "成交额": "amount",
-                            },
+                            columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
                             inplace=True,
                         )
                         stock_df["code"] = code
-                        required_cols = [
-                            "date",
-                            "code",
-                            "open",
-                            "high",
-                            "low",
-                            "close",
-                            "volume",
-                            "amount",
-                        ]
-                        stock_df = stock_df[
-                            [col for col in required_cols if col in stock_df.columns]
-                        ]
+                        required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
+                        stock_df = stock_df[[col for col in required_cols if col in stock_df.columns]]
                         part_data.append(stock_df)
                     time.sleep(random.uniform(0.1, 0.2))  # 随机延时
                     break
@@ -146,15 +115,9 @@ class DataVerifier:
         new_df["month"] = new_df["date"].dt.month
 
         grouped = new_df.groupby(["year", "month"])
-        for (year, month), data_for_month in tqdm(
-            grouped, desc="合并新数据到分区", total=len(grouped)
-        ):
+        for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
             data_for_month.to_parquet(
-                self.data_root,
-                engine="pyarrow",
-                compression="snappy",
-                partition_cols=["year", "month"],
-                existing_data_behavior="overwrite_or_ignore",
+                self.data_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
             )
         print("所有新数据已成功合并到数据库！")
 
@@ -186,20 +149,14 @@ class DataVerifier:
 
         # 3. 合并所有下载的临时分块文件
         print("\n----- 所有部分下载完成，开始合并临时文件 -----")
-        temp_files = [
-            os.path.join(self.temp_dir, f)
-            for f in os.listdir(self.temp_dir)
-            if f.endswith(".parquet")
-        ]
+        temp_files = [os.path.join(self.temp_dir, f) for f in os.listdir(self.temp_dir) if f.endswith(".parquet")]
         if not temp_files:
             print("没有下载到任何新数据，流程结束。")
             shutil.rmtree(self.temp_dir)
             print(f"已成功删除临时目录: {self.temp_dir}")
             return
 
-        newly_downloaded_data_list = [
-            pd.read_parquet(file) for file in tqdm(temp_files, desc="读取临时分块")
-        ]
+        newly_downloaded_data_list = [pd.read_parquet(file) for file in tqdm(temp_files, desc="读取临时分块")]
         final_new_df = pd.concat(newly_downloaded_data_list, ignore_index=True)
 
         # 4. 将新数据合并到主数据库
@@ -217,10 +174,7 @@ if __name__ == "__main__":
 
     # --- 执行 ---
     try:
-        verifier = DataVerifier(
-            DATA_ROOT_PATH,
-            TEMP_VERIFY_ROOT,
-        )
+        verifier = DataVerifier(DATA_ROOT_PATH, TEMP_VERIFY_ROOT)
         verifier.run()
     except Exception as e:
         print(f"\n程序运行出错: {e}")

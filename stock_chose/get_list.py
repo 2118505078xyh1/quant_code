@@ -17,9 +17,7 @@ import akshare as ak
 
 path_2 = "<data_root>/stock_chose/stock_board_industry2.csv"
 industry_df = ak.stock_board_industry_summary_ths()
-industry_df = industry_df.sort_values(by="总成交额", ascending=False).reset_index(
-    drop=True
-)
+industry_df = industry_df.sort_values(by="总成交额", ascending=False).reset_index(drop=True)
 industry_df.to_csv(path_2, index=False)
 print(industry_df)
 # 各指数pe,pb

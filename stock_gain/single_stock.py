@@ -17,31 +17,13 @@ def single_stock(target_stock_code):
     for attempt in range(MAX_RETRIES):
         try:
             # 直接在链式调用中处理数据
-            df_from_ak = ak.stock_zh_a_hist(
-                symbol=target_stock_code,
-                period="daily",
-                start_date="19900101",
-                end_date="22000101",
-                adjust="qfq",
-            )
+            df_from_ak = ak.stock_zh_a_hist(symbol=target_stock_code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
             time.sleep(0.02)
             if not df_from_ak.empty:
                 cloud_df = df_from_ak.rename(
-                    columns={
-                        "日期": "date",
-                        "开盘": "open",
-                        "收盘": "close",
-                        "最高": "high",
-                        "最低": "low",
-                        "成交量": "volume",
-                        "成交额": "amount",
-                    }
-                ).assign(
-                    code=target_stock_code, date=lambda df: pd.to_datetime(df["date"])
-                )
-                cloud_df = cloud_df[
-                    ["date", "code", "open", "high", "low", "close", "volume", "amount"]
-                ]
+                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}
+                ).assign(code=target_stock_code, date=lambda df: pd.to_datetime(df["date"]))
+                cloud_df = cloud_df[["date", "code", "open", "high", "low", "close", "volume", "amount"]]
                 break
         except Exception as e:
             if attempt == MAX_RETRIES - 1:
@@ -64,9 +46,7 @@ def single_stock(target_stock_code):
     # b. 找出云端数据涉及的所有分区
     cloud_df["year"] = cloud_df["date"].dt.year
     cloud_df["month"] = cloud_df["date"].dt.month
-    partitions_to_sync = (
-        cloud_df[["year", "month"]].drop_duplicates().to_records(index=False)
-    )
+    partitions_to_sync = cloud_df[["year", "month"]].drop_duplicates().to_records(index=False)
     # print(f"步骤 2/3: 准备同步 {len(partitions_to_sync)} 个数据分区...步骤 3/3: 正在用新分区替换旧分区...")
     # c. 遍历分区，合并新旧数据，然后写入临时目录
     # for year, month in tqdm(partitions_to_sync, desc="合并并写入临时分区,用临时分区替换旧分区"):
@@ -79,9 +59,7 @@ def single_stock(target_stock_code):
             local_df = pd.DataFrame()
 
         # 从云端数据中筛选出本月的数据
-        cloud_data_for_month = cloud_df[
-            (cloud_df["year"] == year) & (cloud_df["month"] == month)
-        ]
+        cloud_data_for_month = cloud_df[(cloud_df["year"] == year) & (cloud_df["month"] == month)]
         # 直接合并，然后利用drop_duplicates去旧留新
         combined_df = pd.concat([local_df, cloud_data_for_month], ignore_index=True)
         # 按 'code' 和 'date' 去重，保留最后出现的记录 (也就是cloud_data)
@@ -89,11 +67,7 @@ def single_stock(target_stock_code):
 
         # 将合并、去重后的完整数据写入临时目录
         combined_df.to_parquet(
-            TEMP_UPDATE_ROOT,
-            engine="pyarrow",
-            compression="snappy",
-            partition_cols=["year", "month"],
-            existing_data_behavior="overwrite_or_ignore",
+            TEMP_UPDATE_ROOT, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
         )
         # d. 原子替换所有受影响的分区
         source_path = os.path.join(TEMP_UPDATE_ROOT, f"year={year}", f"month={month}")
@@ -133,11 +107,7 @@ if __name__ == "__main__":
     for i in range(368, len(codes_sz)):
         str_results = single_stock(codes_sh[i])
         print(f"第{i}个股票{codes_sz[i]}结束")
-        with open(
-            PATH_LOG,
-            "a",
-            encoding="utf-8",
-        ) as f:
+        with open(PATH_LOG, "a", encoding="utf-8") as f:
             f.write(f"第{i}个股票{codes_sz[i]}结束,时间{dt.now()},结果{str_results}\n")
             f.close()
 # import pandas as pd

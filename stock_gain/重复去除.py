@@ -4,9 +4,7 @@ import shutil
 from tqdm import tqdm
 
 
-def deduplicate_parquet_folder(
-    folder_path, subset=None, temp_path=None, overwrite=True
-):
+def deduplicate_parquet_folder(folder_path, subset=None, temp_path=None, overwrite=True):
     """
     去除 Parquet 数据集中重复行并按年/月重新分区保存。
 
@@ -40,15 +38,9 @@ def deduplicate_parquet_folder(
     # 分组按年、月合并
     grouped = df.groupby(["year", "month"])
 
-    for (year, month), data_for_month in tqdm(
-        grouped, desc="合并新数据到分区", total=len(grouped)
-    ):
+    for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
         data_for_month.to_parquet(
-            temp_path,
-            engine="pyarrow",
-            compression="snappy",
-            partition_cols=["year", "month"],
-            existing_data_behavior="overwrite_or_ignore",  # PyArrow >= 14
+            temp_path, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"  # PyArrow >= 14
         )
 
     if overwrite:
