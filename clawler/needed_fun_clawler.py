@@ -53,15 +53,7 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             big_df = pd.concat([big_df, temp_df["item_value"]], axis=1, ignore_index=True)
         big_df = big_df.set_index(big_df.columns[0])
         # 分类标签切片
-        categories = [
-            ("常用指标", "每股指标"),
-            ("每股指标", "盈利能力"),
-            ("盈利能力", "成长能力"),
-            ("成长能力", "收益质量"),
-            ("收益质量", "财务风险"),
-            ("财务风险", "营运能力"),
-            ("营运能力", None),
-        ]
+        categories = [("常用指标", "每股指标"), ("每股指标", "盈利能力"), ("盈利能力", "成长能力"), ("成长能力", "收益质量"), ("收益质量", "财务风险"), ("财务风险", "营运能力"), ("营运能力", None)]
         result_df_list = []
         for label, next_label in categories:
             if next_label:

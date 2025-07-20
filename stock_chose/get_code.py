@@ -5,7 +5,7 @@ import sys
 
 dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(dir))
-from path_local import stocks_database_path, stocks_data_path
+from path_all import stocks_database_path, stocks_data_path
 import datetime
 
 today_date = datetime.datetime.now().strftime("%Y-%m-%d")

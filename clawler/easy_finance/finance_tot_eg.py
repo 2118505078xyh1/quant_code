@@ -42,15 +42,6 @@ if __name__ == "__main__":
     financial_cash_df_sina.to_csv(temp_path_cash_sina, encoding="utf-8-sig")
 
     time.sleep(10)
-    for path in [
-        temp_path_abstract_ths,
-        temp_path_debt_ths,
-        temp_path_benefit_ths,
-        temp_path_cash_ths,
-        temp_path_abstract_sina,
-        temp_path_debt_sina,
-        temp_path_benefit_sina,
-        temp_path_cash_sina,
-    ]:
+    for path in [temp_path_abstract_ths, temp_path_debt_ths, temp_path_benefit_ths, temp_path_cash_ths, temp_path_abstract_sina, temp_path_debt_sina, temp_path_benefit_sina, temp_path_cash_sina]:
         if os.path.exists(path):
             os.remove(path)

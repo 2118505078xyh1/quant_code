@@ -1,6 +1,27 @@
-[tool.black]
-line-length = 160
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+# 构建系统配置，用于指定项目的构建后端，比如 setuptools打包、poetry管理项目和依赖、flit
+[tool.black] # 代码格式化
+line-length = 200
 target-version = ['py310'] # 指定你的项目兼容的 Python 版本
 # skip-string-normalization = true # 如果不想让 black 统一引号，可以开启这个
 # skip-string-normalization = true  # 不自动转换单双引号
 skip-magic-trailing-comma = true  # 禁用逗号触发的自动换行
+# 工具
+# black：代码格式化
+# isort：导入排序
+# flake8：代码检查
+# mypy：类型检查
+# pytest：测试框架
+# pylint：静态分析
+# ruff：代码质量检查
+# poetry：项目依赖和版本管理
+[tool.isort]
+profile = "black"
+[tool.pytest.ini_options]
+addopts = "-ra -q"
+testpaths = ["tests"]
+[tool.mypy]
+ignore_missing_imports = true
+strict = true

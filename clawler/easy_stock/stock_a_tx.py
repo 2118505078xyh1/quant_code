@@ -250,25 +250,7 @@ def stock_data_tx_needed(code: str, n: int = -1):
     c.loc[c["p"] > 0.1, "value"] = c["v"]
     c["outstanding_shares"] = np.where(c["turnover"] != 0, c["volume"] / c["turnover"], np.nan)
     c["outstanding_market"] = c["close"] * c["outstanding_shares"]
-    c = c[
-        [
-            "date",
-            "code",
-            "open",
-            "close",
-            "high",
-            "low",
-            "hfq_open",
-            "hfq_close",
-            "hfq_high",
-            "hfq_low",
-            "volume",
-            "value",
-            "turnover",
-            "outstanding_shares",
-            "outstanding_market",
-        ]
-    ]  # 15列
+    c = c[["date", "code", "open", "close", "high", "low", "hfq_open", "hfq_close", "hfq_high", "hfq_low", "volume", "value", "turnover", "outstanding_shares", "outstanding_market"]]  # 15列
     return c
 
 

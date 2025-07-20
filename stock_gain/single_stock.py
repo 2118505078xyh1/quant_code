@@ -20,9 +20,9 @@ def single_stock(target_stock_code):
             df_from_ak = ak.stock_zh_a_hist(symbol=target_stock_code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
             time.sleep(0.02)
             if not df_from_ak.empty:
-                cloud_df = df_from_ak.rename(
-                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}
-                ).assign(code=target_stock_code, date=lambda df: pd.to_datetime(df["date"]))
+                cloud_df = df_from_ak.rename(columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}).assign(
+                    code=target_stock_code, date=lambda df: pd.to_datetime(df["date"])
+                )
                 cloud_df = cloud_df[["date", "code", "open", "high", "low", "close", "volume", "amount"]]
                 break
         except Exception as e:
@@ -66,9 +66,7 @@ def single_stock(target_stock_code):
         combined_df.drop_duplicates(subset=["code", "date"], keep="last", inplace=True)
 
         # 将合并、去重后的完整数据写入临时目录
-        combined_df.to_parquet(
-            TEMP_UPDATE_ROOT, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
-        )
+        combined_df.to_parquet(TEMP_UPDATE_ROOT, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore")
         # d. 原子替换所有受影响的分区
         source_path = os.path.join(TEMP_UPDATE_ROOT, f"year={year}", f"month={month}")
         dest_path = os.path.join(DATA_ROOT, f"year={year}", f"month={month}")

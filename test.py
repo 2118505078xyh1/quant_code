@@ -77,9 +77,7 @@ class Cerebro:
         pnlcomm = (sell_price - self.buy_price) * self.position - (self.buy_price + sell_price) * self.position * self.init_comm
         self.pl_list.append(pnlcomm)
         self.value = self.cash
-        self.history.append(
-            f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}: 毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}"
-        )
+        self.history.append(f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}: 毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}")
         self.position = 0
 
     def run(self):
@@ -273,9 +271,7 @@ if __name__ == "__main__":
     # 向 Cerebro 传递策略类和参数字典
     strategy_params = {"maperiod": 5, "diff2_std": 0.05}
     time_init = time.time()
-    cerebro = Cerebro(
-        df, start_date, end_date, log_path, html_path, time_init, strategy_params=strategy_params, isdraw=isdraw, cash=initial_cash, commission=commission_rate
-    )
+    cerebro = Cerebro(df, start_date, end_date, log_path, html_path, time_init, strategy_params=strategy_params, isdraw=isdraw, cash=initial_cash, commission=commission_rate)
     cerebro.run()
 
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]
@@ -299,17 +295,9 @@ if __name__ == "__main__":
 
     def run_period(period, param2):
         strategy_params = {"maperiod": period, "param2": param2}
-        cerebro = Cerebro(
-            df, start_date, end_date, "", "", time.time(), strategy_params=strategy_params, isdraw=False, cash=initial_cash, commission=commission_rate
-        )
+        cerebro = Cerebro(df, start_date, end_date, "", "", time.time(), strategy_params=strategy_params, isdraw=False, cash=initial_cash, commission=commission_rate)
         cerebro.run()
-        return {
-            "period": period,
-            "param2": cerebro.diff2_std,
-            "score": cerebro.score_strategy()[0],
-            "CAGR": f"{cerebro.cagr*100:.2f}%",
-            "sharp": cerebro.sharpe_ratio,
-        }
+        return {"period": period, "param2": cerebro.diff2_std, "score": cerebro.score_strategy()[0], "CAGR": f"{cerebro.cagr*100:.2f}%", "sharp": cerebro.sharpe_ratio}
 
     periods = [5, 10, 15, 20, 25, 30, 40, 50, 60, 100]
     params2 = [0.2, 0.1, 0.05, 0.03]

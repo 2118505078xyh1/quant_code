@@ -108,15 +108,7 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
         big_df = pd.concat(objs=[big_df, temp_df["item_value"]], axis=1, ignore_index=True)
     big_df = big_df.set_index(big_df.columns[0])
     # 分类标签切片
-    categories = [
-        ("常用指标", "每股指标"),
-        ("每股指标", "盈利能力"),
-        ("盈利能力", "成长能力"),
-        ("成长能力", "收益质量"),
-        ("收益质量", "财务风险"),
-        ("财务风险", "营运能力"),
-        ("营运能力", None),
-    ]
+    categories = [("常用指标", "每股指标"), ("每股指标", "盈利能力"), ("盈利能力", "成长能力"), ("成长能力", "收益质量"), ("收益质量", "财务风险"), ("财务风险", "营运能力"), ("营运能力", None)]
     result_df_list = []
     for label, next_label in categories:
         if next_label:

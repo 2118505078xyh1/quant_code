@@ -68,9 +68,7 @@ class MyStrategy(bt.Strategy):
         elif order.status in [order.Canceled, order.Rejected]:
             self.log(f"交易失败,订单被取消或拒绝{order.Status[order.status]}")
         elif order.status in [order.Margin]:
-            self.log(
-                f"交易失败,订单资金或保证金不足{order.Status[order.status]},当前现金: {self.broker.get_cash()}, 订单金额: {(1+0.0003)*self.datas[0].open[0] * order.created.size}"
-            )
+            self.log(f"交易失败,订单资金或保证金不足{order.Status[order.status]},当前现金: {self.broker.get_cash()}, 订单金额: {(1+0.0003)*self.datas[0].open[0] * order.created.size}")
         self.order = None
 
     def notify_trade(self, trade):
@@ -152,7 +150,7 @@ if __name__ == "__main__":
     sys.path.append(os.path.dirname(dir))
     dir1 = os.path.dirname(dir)
     sys.path.append(os.path.dirname(dir1))
-    from path_local import stocks_database_path
+    from path_all import stocks_database_path
 
     database_path = stocks_database_path
     con = duckdb.connect(f"{database_path}")  # 建议用 .duckdb 文件，方便持久化
@@ -162,7 +160,7 @@ if __name__ == "__main__":
 
     file_dir = os.path.dirname(__file__)
     print_path = file_dir + "/2.2DMAlogbt.txt"
-    fromdate = datetime.datetime(2015, 1, 12)
+    fromdate = datetime.datetime(2015, 1, 1)
     todate = datetime.datetime(2030, 1, 1)
     pandasdata_kwargs = {"dataname": df, "fromdate": fromdate, "todate": todate}
     data = bt.feeds.PandasData(**pandasdata_kwargs)  # 加载数据
@@ -197,7 +195,7 @@ if __name__ == "__main__":
     # cerebro.optstrategy(MyStrategy, maperiod=time_tuple,printopt_path=printopt_path)
     # results=cerebro.run()
 
-    cerebro.addstrategy(MyStrategy, maperiod=(2, 23), print_path=print_path)  # 将交易策略加载到回测系统中
+    cerebro.addstrategy(MyStrategy, maperiod=(10, 60), print_path=print_path)  # 将交易策略加载到回测系统中(2, 23),
     results = cerebro.run()
     isdraw = False
     analyze_print(results, isdraw)

@@ -1,3 +1,12 @@
 *.zip filter=lfs diff=lfs merge=lfs -text
 *.h5 filter=lfs diff=lfs merge=lfs -text
 *.duckdb filter=lfs diff=lfs merge=lfs -text
+# 所有文本文件使用 LF（Unix 换行符）
+* text eol=lf
+# 强制 Markdown 文件为 UTF-8 编码
+*.md text encoding=utf-8
+# 指定某些文件为二进制，避免合并冲突
+*.png binary
+*.jpg binary
+# 忽略某文件对语言统计的影响（GitHub 显示项目语言）
+docs/* linguist-documentation

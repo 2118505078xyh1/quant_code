@@ -184,7 +184,7 @@ def run_backtest(data, maperiod, start_cash=1000000, commission=0.0002, print_pa
     max_dd = drawdown_analysis.get("max", {}).get("drawdown", 0.0) / 100
     calmar = comu_cagr / max_dd if max_dd != 0 else float("inf")
     returns = pd.Series(strategy.daily_return)
-    print(returns)
+    # print(returns)
     sharpe = (returns.mean() / returns.std(ddof=1)) * np.sqrt(252) if returns.std(ddof=1) else 0
     trades_time = len(strategy.pl_list)
     p_list = []
@@ -235,7 +235,7 @@ if __name__ == "__main__":
     sys.path.append(os.path.dirname(dir))
     dir1 = os.path.dirname(dir)
     sys.path.append(os.path.dirname(dir1))
-    from path_local import stocks_database_path
+    from path_all import stocks_database_path
 
     database_path = stocks_database_path
     con = duckdb.connect(f"{database_path}")  # 建议用 .duckdb 文件，方便持久化
@@ -250,9 +250,9 @@ if __name__ == "__main__":
     pandasdata_args = {"dataname": df, "fromdate": start_date, "todate": end_date}
     data = bt.feeds.PandasData(**pandasdata_args)
     t1 = time.time()
-    run_backtest(data, period, start_cash, commission, print_path, do_print, draw=True)
+    run_backtest(data, period, start_cash, commission, print_path, do_print, draw=False)
     a = datetime.time()
-    print("bt", time.time() - t1)
+    print("bt总用时", time.time() - t1)
     # for t in [5,10,20,30,50,60,100,120,200]:
     #      run_backtest(data,t)
     # import matplotlib.pyplot as plt

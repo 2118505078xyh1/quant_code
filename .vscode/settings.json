@@ -5,5 +5,9 @@
     },
     "python.defaultInterpreterPath": "<python_root>/python.exe",
     "python.languageServer": "Pylance",
-    "python.analysis.autoImportCompletions": true
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.typeCheckingMode": "standard",
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportGeneralTypeIssues": "none"
+    }
 }

@@ -43,12 +43,7 @@ class DoubleMAStrategy(BaseStrategy):
         short_ma_col = f"sma_{short_p}"
         long_ma_col = f"sma_{long_p}"
 
-        if (
-            pd.isna(data_row[short_ma_col])
-            or pd.isna(data_row[long_ma_col])
-            or pd.isna(data_row[f"prev_{short_ma_col}"])
-            or pd.isna(data_row[f"prev_{long_ma_col}"])
-        ):
+        if pd.isna(data_row[short_ma_col]) or pd.isna(data_row[long_ma_col]) or pd.isna(data_row[f"prev_{short_ma_col}"]) or pd.isna(data_row[f"prev_{long_ma_col}"]):
             return None
 
         is_golden_cross = data_row[f"prev_{short_ma_col}"] <= data_row[f"prev_{long_ma_col}"] and data_row[short_ma_col] > data_row[long_ma_col]

@@ -1,26 +1,26 @@
-# 2025/7/15 xyh
 import pandas as pd
 import numpy as np
 import time
-import os
 import sys
+from pathlib import Path
+from typing import Dict
 
 
 # --- 策略类 ---
 class SimpleMAStrategy:
 
-    def __init__(self, df: pd.DataFrame, params: dict):
+    def __init__(self, df: pd.DataFrame, params: Dict[str, int]):
         """策略类的构造函数。"""
         need_columns = {"date", "open", "close"}
         if not need_columns.issubset(df.columns):
             missing = need_columns - set(df.columns)
             raise ValueError(f"输入数据缺少必需的列: {missing}")
-        self.df = df[["date", "open", "close"]].copy()
+        self.df = df[list(need_columns)].copy()
         self.ma_params = params
 
     def generate_signal(self) -> pd.DataFrame:
         """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
-        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_period = self.ma_params.get("period", 30)  # 默认值为30
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
@@ -49,18 +49,18 @@ class SimpleMAStrategy:
 
 class SimpleMAStrategy2:
 
-    def __init__(self, df: pd.DataFrame, params: dict):
+    def __init__(self, df: pd.DataFrame, params: dict[str, int]):
         """策略类的构造函数。"""
         need_columns = {"date", "open", "close"}
         if not need_columns.issubset(df.columns):
             missing = need_columns - set(df.columns)
             raise ValueError(f"输入数据缺少必需的列: {missing}")
-        self.df = df[["date", "open", "close"]].copy()
+        self.df = df[list(need_columns)].copy()
         self.ma_params = params
 
     def generate_signal(self) -> pd.DataFrame:
         """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
-        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_period = self.ma_params.get("period", 30)  # 默认值为30
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
@@ -87,31 +87,32 @@ class SimpleMAStrategy2:
 
 
 class SimpleMAStrategy3:
-
-    def __init__(self, df: pd.DataFrame, params: dict):
+    def __init__(self, df: pd.DataFrame, params: dict[str, int]):
         """策略类的构造函数。"""
-        need_columns = {"date", "open", "close"}
+        need_columns = {"date", "open", "close", "hfq_close", "hfq_open"}
         if not need_columns.issubset(df.columns):
             missing = need_columns - set(df.columns)
             raise ValueError(f"输入数据缺少必需的列: {missing}")
-        self.df = df[["date", "open", "close"]].copy()
+        self.df = df[list(need_columns)].copy()
         self.ma_params = params
 
     def generate_signal(self) -> pd.DataFrame:
         """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
-        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_period = self.ma_params.get("period", 30)  # 默认值为30
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
+        self.df["pre_hfq_close"] = self.df["hfq_close"].shift(1)
         # 2. 计算技术指标 (Moving Average)
-        self.df[ma_col_name] = self.df["pre_close"].rolling(window=ma_period).mean()
+        signal_by_col = "pre_close"
+        self.df[ma_col_name] = self.df[signal_by_col].rolling(window=ma_period).mean()
         self.df.dropna(subset=[ma_col_name], inplace=True)
         if self.df.empty:
             return self.df
         # 3. 生成交易信号 (Signal Generation)
         tolerance = 1e-5
-        is_close = np.isclose(self.df["pre_close"], self.df[ma_col_name], rtol=tolerance)
-        is_strictly_above = self.df["pre_close"] > self.df[ma_col_name]
+        is_close = np.isclose(self.df[signal_by_col], self.df[ma_col_name], rtol=tolerance)
+        is_strictly_above = self.df[signal_by_col] > self.df[ma_col_name]
         # 状态1: 明确在上方 (在上方且不处于close状态)
         state_above = is_strictly_above & (~is_close)
         # 状态2: 明确在下方 (不在上方且不处于close状态)
@@ -134,70 +135,64 @@ if __name__ == "__main__":
     # DATA_ROOT = '<data_root>/stock_data_parquet/'
     # df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
 
-    import duckdb
-
-    dir = os.path.dirname(os.path.abspath(__file__))
-    dir1 = os.path.dirname(dir)
-    dir2 = os.path.dirname(dir1)
-    sys.path.append(dir1)
-    sys.path.append(dir2)
-    from path_local import stocks_database_path
-
-    database_path = stocks_database_path
-    con = duckdb.connect(f"{database_path}")  # 建议用 .duckdb 文件，方便持久化
-    stocks_name1 = "stocks_data"
-    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
-    df = df.set_index("date").sort_index().reset_index()
-
-    start_date = "2015-04-07"
-    end_date = "2030-01-01"
-
-    initial_cash = 1000000
-    commission_rate = 0.0003
-
-    # *定义策略参数字典
-    # 向 Cerebro 传递策略类和参数字典
+    project_code = Path(__file__).parent.parent
+    sys.path.append(str(project_code))
+    from get_data import get_data_from_db
     from core_backtrader import Cerebro
 
-    strategy_params = {"maperiod": 60}
-    time_init = time.time()
-    cerebro = Cerebro(
-        df,
-        start_date,
-        end_date,
-        strategy_class=SimpleMAStrategy3,
-        strategy_params=strategy_params,
-        cash=initial_cash,
-        buy_comm=commission_rate,
-        sell_comm=commission_rate,
-    )
+    code = "601898"
+    df = get_data_from_db(code)[code]
+    start_date = "2015-04-07"
+    end_date = "2030-01-01"
+    initial_cash = 1000000
+    commission_rate = 0.0003
+    cerebro = Cerebro()
+    cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
+    cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
+    strategy_params = {"period": 60}
+    cerebro.add_strategy(strategy_class=SimpleMAStrategy3, strategy_params=strategy_params)
     t1 = time.time()
     big_df = cerebro.run()
     t2 = time.time()
     print(f"回测用时: {(t2-t1):.2f}s")
-    big_df.to_csv("strategy/sma.csv")
-    df2 = big_df[["date", "state", "hold_position", "comm", "buy_cost", "total_value", "gross_pnl", "net_pnl"]]
     # 拓展功能
-    from expand import plot_performance, generate_html_report, print_results, score_strategy
+    from utilities_backtrader import plot_performance, generate_html_report
+    from caculation_strategy import calculate_performance_metrics, score_strategy, get_his_list, format_metrics_as_string
 
-    strategy_name = f"SMA(MA={strategy_params.get('maperiod', 30)})"
-    is_draw = False
-    is_html = False
-    if is_draw:
-        title_str = f"策略资产净值曲线 {strategy_name}"
-        plot_path = os.path.join(dir, f"{strategy_name}.png")  # png/jpg
-        df = big_df[["date", "total_value", "bench_value"]].copy()
-        df["total_value"] = df["total_value"] / initial_cash
-        df["bench_value"] = df["bench_value"] / initial_cash
-        plot_performance(df, title_str, plot_path)
-    title_str = strategy_name
-    dict_all = print_results(big_df[["date", "total_value", "bench_value", "state", "hold_position", "net_pnl"]], initial_cash, title_str)
-    if is_html:
-        html_path = os.path.join(dir, f"{strategy_name}.html")
-        generate_html_report(html_path, big_df[["date", "history_log"]], dict_all)
-    score = score_strategy(dict_all)
+    strategy_name = f"SMA({strategy_params.get('period', 'NAN')})@{code}"
     t3 = time.time()
-    print(t3 - t1)
+    results_dict = calculate_performance_metrics(code, big_df, initial_cash, strategy_name)
+    t4 = time.time()
+    print(f"计算性能指标用时: {(t2-t1):.2f}s")
+    results_str = format_metrics_as_string(results_dict)
+    t5 = time.time()
+    print(f"性能字典转字符串用时: {(t5-t4):.2f}s")
+    print(results_dict, results_str)
+    is_csv = True
+    is_html = False
+    is_draw = False
+    path_list = []
+    if is_csv:
+        csv_path = Path(__file__).parent / f"{strategy_name}.csv"
+        big_df.to_csv(csv_path)
+        print(f"回测结果已保存至csv文件,位置 {csv_path}")
+        path_list.append(csv_path)
+    if is_html:
+        his_series = get_his_list(big_df)
+        html_path = Path(__file__).parent / f"{strategy_name}.html"
+        generate_html_report(big_df, html_path, strategy_name, results_dict)
+        path_list.append(html_path)
+    if is_draw:
+        plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
+        plot_performance(big_df, plot_path, strategy_name)
+        path_list.append(plot_path)
+    t2 = time.time()
+    print(f"回测用时: {(t2-t1):.2f}s")
+    time.sleep(5)
+    for _ in path_list:
+        if _.exists() and _.is_file():
+            _.unlink()
+
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]
     # ma_list=[ 25,30,35,40,45,50]
     # ma_list=[x for x in range(35,48)]

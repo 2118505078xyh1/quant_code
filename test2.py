@@ -5,20 +5,7 @@ import time
 
 
 class Cerebro:
-    def __init__(
-        self,
-        csv_path,
-        start_date,
-        end_date,
-        logtxt_path,
-        html_path,
-        time_init,
-        strategy_class,
-        strategy_params={},
-        isdraw=True,
-        cash=1000000,
-        commission=0.0002,
-    ):
+    def __init__(self, csv_path, start_date, end_date, logtxt_path, html_path, time_init, strategy_class, strategy_params={}, isdraw=True, cash=1000000, commission=0.0002):
         self.csv_path = csv_path
         self.start_date = start_date
         self.end_date = end_date
@@ -52,9 +39,7 @@ class Cerebro:
         # 使用 rolling 是 Pandas 中最高效的计算移动平均线的方法
         self.df["pre_close"] = self.df["close"].shift(1)
         self.df["TR"] = (
-            self.df[["high", "low", "pre_close"]]
-            .copy()
-            .apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
+            self.df[["high", "low", "pre_close"]].copy().apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
         )  # 计算真实波动范围TR（用于ATR）
         self.df[f"ATR{atr_period}"] = self.df["TR"].rolling(atr_period).mean().shift(1)  # 计算ATR
         # 唐奇安通道（入场与出场信号线）
@@ -110,9 +95,7 @@ class Cerebro:
         pnlcomm = (sell_price - self.buy_price) * self.position - (self.buy_price + sell_price) * self.position * self.init_comm
         self.pl_list.append(pnlcomm)
         self.value = self.cash
-        self.history.append(
-            f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}: 毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}"
-        )
+        self.history.append(f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}: 毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}")
         self.position = 0
         self.buy_price = 0
 
@@ -311,17 +294,7 @@ if __name__ == "__main__":
     strategy_params = {"maperiod": 5, "atrperiod": 20, "entryperiod": 20, "exitperiod": 10}
     time_init = time.time()
     cerebro = Cerebro(
-        csv_file,
-        start_date,
-        end_date,
-        log_path,
-        html_path,
-        time_init,
-        strategy_class=TurtleStrategy,
-        strategy_params=strategy_params,
-        isdraw=isdraw,
-        cash=initial_cash,
-        commission=commission_rate,
+        csv_file, start_date, end_date, log_path, html_path, time_init, strategy_class=TurtleStrategy, strategy_params=strategy_params, isdraw=isdraw, cash=initial_cash, commission=commission_rate
     )
     cerebro.run()
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]

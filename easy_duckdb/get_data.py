@@ -89,9 +89,7 @@ df2_need = df2_need.rename(
 df2_need["1"] = df2_need["NI"] / df2_need["EPS"]
 df2_need["2"] = df2_need["NA"] / df2_need["BVPS"]
 print(df2_need[["1", "2"]])
-df2_need = df2_need[
-    ["date", "code", "Rev", "Rev.YoY", "Core_NP", "NI", "NI.YoY", "NA", "EPS", "BVPS", "CRPS", "REPS", "OCFPS", "GPM", "NPM", "ROE", "ROA", "DAR"]
-]
+df2_need = df2_need[["date", "code", "Rev", "Rev.YoY", "Core_NP", "NI", "NI.YoY", "NA", "EPS", "BVPS", "CRPS", "REPS", "OCFPS", "GPM", "NPM", "ROE", "ROA", "DAR"]]
 df2_need = df2_need.set_index("date")
 print(df2_need)
 EPS = df2_need.iloc[-1]["EPS"] + df2_need.iloc[-2]["EPS"] - df2_need.iloc[-5]["EPS"]

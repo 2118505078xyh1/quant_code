@@ -68,10 +68,7 @@ if __name__ == "__main__":
     # c. 排序和重置索引
     selected_stocks = selected_stocks.sort_values(by="pe", ascending=False).reset_index(drop=True)
     selected_stocks = selected_stocks.sort_values(by="code").reset_index(drop=True)
-    print(
-        f"筛选条件: {min_pe}<PE<{max_pe}, PB<{max_pb}, {min_price}<price<{max_price}, {min_size}<size<{size_quantile1:.2f},",
-        f"roe>{min_roe}%, 毛利率>{min_gpm}%, 净利润年增长率>{min_profit_yoy}% ",
-    )
+    print(f"筛选条件: {min_pe}<PE<{max_pe}, PB<{max_pb}, {min_price}<price<{max_price}, {min_size}<size<{size_quantile1:.2f},", f"roe>{min_roe}%, 毛利率>{min_gpm}%, 净利润年增长率>{min_profit_yoy}% ")
     # --- 5. 输出结果 ---
     if not selected_stocks.empty:
         print(f"筛选完成！共找到 {len(selected_stocks)} 只符合条件的股票。")

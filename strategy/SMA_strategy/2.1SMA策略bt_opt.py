@@ -103,7 +103,7 @@ if __name__ == "__main__":
     dir2 = os.path.dirname(dir1)
     sys.path.append(dir1)
     sys.path.append(dir2)
-    from path_local import stocks_database_path
+    from path_all import stocks_database_path
 
     database_path = stocks_database_path
     con = duckdb.connect(f"{database_path}")  # 建议用 .duckdb 文件，方便持久化

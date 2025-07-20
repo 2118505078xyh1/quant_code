@@ -64,10 +64,7 @@ for i, part in enumerate(code_parts):
         try:
             stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
             if not stock_df.empty:
-                stock_df.rename(
-                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
-                    inplace=True,
-                )
+                stock_df.rename(columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}, inplace=True)
                 stock_df["code"] = code
                 required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
                 existing_cols = [col for col in required_cols if col in stock_df.columns]
@@ -109,9 +106,7 @@ if newly_downloaded_data_list:
     # 按(年, 月)分组，逐个分区进行合并
     grouped = new_df.groupby(["year", "month"])
     for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
-        data_for_month.to_parquet(
-            temp2_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
-        )
+        data_for_month.to_parquet(temp2_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore")
     print("所有新数据已成功合并到数据库！")
 #  清理临时目录
 shutil.rmtree(temp1_root)
