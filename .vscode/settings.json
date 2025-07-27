@@ -3,11 +3,16 @@
         "editor.defaultFormatter": "ms-python.black-formatter",
         "editor.formatOnSave": true
     },
-    "python.defaultInterpreterPath": "<python_root>/python.exe",
+    "python.defaultInterpreterPath": "D:\\miniconda3\\envs\\quant\\python.exe",
     "python.languageServer": "Pylance",
     "python.analysis.autoImportCompletions": true,
     "python.analysis.typeCheckingMode": "standard",
     "python.analysis.diagnosticSeverityOverrides": {
         "reportGeneralTypeIssues": "none"
-    }
+    },
+    "python.analysis.stubPath": "./stubs",
+    "python.analysis.autoSearchPaths": true,
+    "python.analysis.extraPaths": [
+        "."
+    ]
 }

@@ -5,7 +5,7 @@ import sys
 
 dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(dir))
-from path_local import stocks_database_path, stocks_data_finance_path
+from path_all import stocks_database_path, stocks_data_finance_path
 
 
 # 数据库duckdb
@@ -52,7 +52,7 @@ def get_code_parquet(parquet_root: str) -> list[str]:
 def get_need_codes(csv_name) -> list[str]:
     """ "hs300,hs500,hs1000"""
     local_codes1 = set(get_code_duckdb(table_name="stocks_data_finance"))
-    local_codes2 = set(get_code_parquet(stocks_data_finance_path))
+    local_codes2 = set(get_code_parquet(str(stocks_data_finance_path)))
     codes = set(get_code_csv(csv_name=f"{csv_name}.csv")) - local_codes1 - local_codes2
     return list(codes)
 
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     csv_codes = get_code_csv(csv_name="hs300.csv")
     print(f"本地csv中已找到 {len(csv_codes)} 只股票。\n{csv_codes[0:20]}")
 
-    parquet_codes = get_code_parquet(stocks_data_finance_path)
+    parquet_codes = get_code_parquet(str(stocks_data_finance_path))
     print(f"本地parquet中已找到 {len(parquet_codes)} 只股票。\n{parquet_codes[0:20]}")
 
     need_codes = get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")

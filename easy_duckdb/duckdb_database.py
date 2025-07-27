@@ -5,7 +5,7 @@ import sys
 
 dir = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(dir))
-from path_local import stocks_database_path, stocks_data_path, stocks_data_finance_path
+from path_all import stocks_database_path, stocks_data_path, stocks_data_finance_path
 
 database_path = stocks_database_path
 database_path = os.path.normpath(database_path)

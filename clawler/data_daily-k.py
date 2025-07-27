@@ -4,8 +4,13 @@ import os
 import sys
 import time
 import random
+from pathlib import Path
 
-sys.path.append(os.path.dirname(__file__))
+sys.path.append(str(Path(__file__).parent))
+sys.path.append(str(Path(__file__).parent.parent))
+from needed_fun_clawler import stock_data_em_needed, stock_data_sina_needed, stock_data_tx_needed
+from path_local_clawler import stocks_data_path
+from stock_chose.get_code import get_code_csv, get_need_codes
 
 
 def get_stocks_code() -> list[str]:
@@ -18,7 +23,7 @@ def get_stocks_code() -> list[str]:
 
 def get_stocks_code1() -> list[str]:
     """测试"""
-    list_stocks = []
+    list_stocks = ["512690"]
     return list_stocks
 
 
@@ -82,7 +87,7 @@ def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
 
-    codes = get_stocks_code3()
+    codes = get_stocks_code1()
     print(f"🔍 股票总数：{len(codes)}")
 
     t1 = time.time()
@@ -92,11 +97,9 @@ def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
 
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
-    from needed_fun_clawler import stock_data_em_needed, stock_data_sina_needed, stock_data_tx_needed
-    from path_local_clawler import codes_path, stocks_data_path
 
-    sys.path.append(codes_path)
-    from stock_chose.get_code import get_code_csv, get_need_codes
+    # run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_tx_needed, max_workers=30)
 
-    run_fetch_financial_data(output_dir=stocks_data_path, fun=stock_data_sina_needed, max_workers=30)
-    run_fetch_financial_data(output_dir=stocks_data_path, fun=stock_data_tx_needed, max_workers=30)
+    # run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_sina_needed, max_workers=30)
+
+    run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_em_needed, max_workers=30)

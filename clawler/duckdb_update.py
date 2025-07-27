@@ -2,7 +2,12 @@
 import duckdb
 import shutil
 import os
-from path_local import stocks_database_path
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).parent.parent))
+
+from path_all import stocks_database_path
 
 database_path = stocks_database_path
 database_path = os.path.normpath(database_path)
@@ -55,7 +60,7 @@ CREATE TABLE IF NOT EXISTS {table_name1} (
 
 import os
 import pyarrow.dataset as ds
-from path_local import stocks_data_path
+from path_all import stocks_data_path
 
 data_path1 = stocks_data_path
 if os.path.isdir(data_path1):
@@ -94,7 +99,7 @@ con.execute(
     );
 """
 )  # 去重
-df = con.execute(f"SELECT DISTINCT code FROM {table_name1} WHERE date= DATE '2025-07-11';").fetch_df()
+df = con.execute(f"SELECT DISTINCT code FROM {table_name1} WHERE date= DATE '2025-07-25';").fetch_df()
 a = df["code"].to_numpy()
 print(df, len(a), len(list(set(a))))
 # df= con.execute(f"SELECT * FROM {table_name1} WHERE code='600651';").fetch_df()
@@ -125,7 +130,7 @@ CREATE TABLE IF NOT EXISTS {table_name2} (
 #        '毛利率', '销售净利率', '净资产收益率(ROE)', '总资产报酬率(ROA)', '资产负债率'
 import os
 import pyarrow.dataset as ds
-from path_local import stocks_data_finance_path
+from path_all import stocks_data_finance_path
 
 data_path2 = stocks_data_finance_path
 # os.path.isdir(path) 目录 os.path.exists(path) 文件/目录

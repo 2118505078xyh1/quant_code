@@ -1,11 +1,9 @@
-# plot html
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import pandas as pd
 import os
 from typing import Union
 from pathlib import Path
-from caculation_strategy import get_his_list
 
 
 def plot_performance(value_df: pd.DataFrame, save_path: Union[Path, str], strategy_name: str):
@@ -55,53 +53,3 @@ def plot_performance(value_df: pd.DataFrame, save_path: Union[Path, str], strate
         plt.savefig(save_path, dpi=300)
         print(f"回测绘图已保存至png文件,位置 {save_path}")
     plt.show()
-
-
-def generate_html_report(big_df: pd.DataFrame, html_path: Union[Path, str], strategy_name: str, dict_all: dict):
-    """结果生成html文件"""
-    his_array = get_his_list(big_df).to_numpy()
-    history_df = big_df[["date", "history_log"]].copy()
-    history_df = history_df[history_df["history_log"] != ""]
-    history_df["all_log"] = history_df["date"].dt.date.astype(str) + history_df["history_log"]
-    logs_arr = history_df["all_log"].to_numpy()
-    cagr = dict_all.get("cagr", "")
-    benchmark_cagr = dict_all.get("benchmark_cagr", "")
-    max_drawdown = dict_all.get("max_drawdown", "")
-    sharpe_ratio = dict_all.get("sharpe_ratio", "")
-    calmar_ratio = dict_all.get("calmar_ratio", "")
-    pl_ratio = dict_all.get("pl_ratio", "")
-    win_ratio = dict_all.get("win_ratio", "")
-    html_content = f"""
-    <html>
-    <head>
-        <meta charset="UTF-8">
-        <title>回测报告</title>
-        <style>
-            body {{ font-family: Arial, sans-serif; padding: 20px; }}
-            h1 {{ color: #2c3e50; }}
-            table {{ border-collapse: collapse; width: 60%; margin-bottom: 30px; }}
-            th, td {{ border: 1px solid #ddd; padding: 8px; text-align: center; }}
-            th {{ background-color: #3498db; color: white; }}
-            .log {{ white-space: pre-wrap; background: #f5f5f5; padding: 10px; border: 1px solid #ddd; max-height: 300px; overflow-y: scroll; }}
-        </style>
-    </head>
-    <body>
-        <h1>策略回测报告{strategy_name}</h1>
-        <table>
-            <tr><th>指标</th><th>数值</th></tr>
-            <tr><td>年化收益率(CAGR)</td><td>{cagr}</td></tr>
-            <tr><td>基准年化收益率</td><td>{benchmark_cagr}</td></tr>
-            <tr><td>最大回撤(Max Drawdown)</td><td>{max_drawdown}</td></tr>    
-            <tr><td>夏普比率(Sharpe)</td><td>{sharpe_ratio}</td></tr>
-            <tr><td>卡玛比率(Calmar)</td><td>{calmar_ratio}</td></tr>
-            <tr><td>盈亏比</td><td>{pl_ratio}</td></tr>  
-            <tr><td>胜率</td><td>{win_ratio}</td></tr>
-        </table>
-        <h2>交易日志</h2>
-        <div class="log">{'<br>'.join(logs_arr)}{'<br>'.join(his_array)}</div>
-    </body>
-    </html>
-    """
-    with open(html_path, "w", encoding="utf-8") as f:
-        f.write(html_content)
-        print(f"回测报告已保存至html文件,位置 {html_path}")

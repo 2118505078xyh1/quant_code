@@ -13,14 +13,18 @@ from stock_chose.get_code import get_code_csv
 def get_data_from_db(codes: Union[str, list[str]]) -> dict[str, pd.DataFrame]:
     if isinstance(codes, str):
         codes = [codes]
-    con = duckdb.connect(str(stocks_database_path))
     stocks_name1 = "stocks_data"
-    result = {}
-    for code in codes:
-        df = con.execute(f"SELECT * FROM {stocks_name1} WHERE code = '{code}';").fetchdf()
-        df = df.sort_values("date")
-        result[code] = df
+    query_codes = "', '".join(codes)  # 构建 IN 查询语句
+    query = f"""
+        SELECT * 
+        FROM {stocks_name1}
+        WHERE code IN ('{query_codes}')
+        ORDER BY code ASC, date ASC
+    """
+    con = duckdb.connect(stocks_database_path, read_only=True)
+    df_all = con.execute(query).fetchdf()
     con.close()
+    result = {str(code): df for code, df in df_all.groupby("code")}  # 分组成 dict
     return result
 
 

@@ -224,7 +224,7 @@ if __name__ == "__main__":
     print_path = file_dir + "/2.1SMAlogbt.txt"
     start_date = datetime.datetime(2015, 8, 12)
     end_date = datetime.datetime(2025, 6, 13)
-    period = 60  # 5,10,20,/30,50,60,/100,120,200
+    period = 5  # 5,10,20,/30,50,60,/100,120,200
     start_cash = 1000000
     commission = 0.0003
     do_print = True

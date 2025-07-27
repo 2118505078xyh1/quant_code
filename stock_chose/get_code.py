@@ -2,14 +2,14 @@ import duckdb
 import pandas as pd
 import os
 import sys
+from pathlib import Path
 
-dir = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.dirname(dir))
+sys.path.append(str(Path(__file__).parent.parent))
 from path_all import stocks_database_path, stocks_data_path
 import datetime
 
 today_date = datetime.datetime.now().strftime("%Y-%m-%d")
-today_date = "2025-07-14"
+today_date = "2025-07-25"
 
 
 # 数据库duckdb
@@ -36,7 +36,7 @@ def get_code_csv(csv_name: str) -> list[str]:
 
 
 # parquet
-def get_code_parquet(parquet_dirname: str) -> list[str]:
+def get_code_parquet(stocks_data_path: str) -> list[str]:
     parquet_root = stocks_data_path
     if not os.path.exists(parquet_root):
         os.makedirs(parquet_root)
@@ -53,7 +53,7 @@ def get_code_parquet(parquet_dirname: str) -> list[str]:
 def get_need_codes(csv_name) -> list[str]:
     """ "hs300,hs500,hs1000"""
     local_codes1 = set(get_code_duckdb(table_name="stocks_data"))
-    local_codes2 = set(get_code_parquet(stocks_data_path))
+    local_codes2 = set(get_code_parquet(str(stocks_data_path)))
     codes = set(get_code_csv(csv_name=f"{csv_name}.csv")) - local_codes1 - local_codes2
     return list(codes)
 
@@ -65,8 +65,9 @@ if __name__ == "__main__":
 
     csv_codes = get_code_csv(csv_name="hs300.csv") + get_code_csv("hs500.csv") + get_code_csv("hs1000.csv")
     print(f"本地csv中已找到 {len(csv_codes)} 只股票。\n{csv_codes[0:20]}")
+    print(stocks_data_path)
+    parquet_codes = get_code_parquet(str(stocks_data_path))
 
-    parquet_codes = get_code_parquet(stocks_data_path)
     print(f"本地parquet中已找到 {len(parquet_codes)} 只股票。\n{parquet_codes[0:20]}")
 
     need_codes = get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")

@@ -7,7 +7,7 @@ from typing import Dict
 
 
 # --- 策略类 ---
-class SimpleMAStrategy:
+class DoubleMAStrategy:
 
     def __init__(self, df: pd.DataFrame, params: Dict[str, int]):
         """策略类的构造函数。"""
@@ -20,7 +20,7 @@ class SimpleMAStrategy:
 
     def generate_signal(self) -> pd.DataFrame:
         """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
-        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_period = self.ma_params.get("maperiod", "NAN")  # 默认值为 "NAN"
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
@@ -47,7 +47,7 @@ class SimpleMAStrategy:
         return self.df.reset_index(drop=True)
 
 
-class SimpleMAStrategy2:
+class DoubleMAStrategy2:
 
     def __init__(self, df: pd.DataFrame, params: dict[str, int]):
         """策略类的构造函数。"""
@@ -60,7 +60,7 @@ class SimpleMAStrategy2:
 
     def generate_signal(self) -> pd.DataFrame:
         """生成交易信号。这是策略的核心逻辑。所有计算逻辑都在此方法中。"""
-        ma_period = self.ma_params.get("maperiod", 30)  # 默认值为30
+        ma_period = self.ma_params.get("maperiod", "NAN")  # 默认值为 "NAN"
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
@@ -86,7 +86,8 @@ class SimpleMAStrategy2:
         return self.df.reset_index(drop=True)
 
 
-class SimpleMAStrategy3:
+class DoubleMAStrategy3:
+    """params_name:short_period,long_period"""
 
     def __init__(self, df: pd.DataFrame, params: dict[str, int]):
         """策略类的构造函数。"""
@@ -105,9 +106,9 @@ class SimpleMAStrategy3:
         ma_long_col_name = f"ma{long_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
-        self.df["pre_hfq_close"] = self.df["hfq_close"].shift(1)
+        self.df["hfq_pre_close"] = self.df["hfq_close"].shift(1)
         # 2. 计算技术指标 (Moving Average)
-        signal_by_col = "pre_close"
+        signal_by_col = "hfq_pre_close"
         self.df[ma_short_col_name] = self.df[signal_by_col].rolling(window=short_period).mean()
         self.df[ma_long_col_name] = self.df[signal_by_col].rolling(window=long_period).mean()
         self.df.dropna(subset=[ma_long_col_name], inplace=True)
@@ -141,40 +142,41 @@ if __name__ == "__main__":
     project_code = Path(__file__).parent.parent
     sys.path.append(str(project_code))
     from get_data import get_data_from_db
-    from core_backtrader import Cerebro
+    from engine import Cerebro, Cerebro_pyd
+    from strategy_evaluation import format_metrics_as_string
+    from strategy_report import plot_performance, generate_html_report, get_his_list
+    from performance_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc
 
     code = "601898"
     df = get_data_from_db(code)[code]
-    start_date = "2015-04-07"
+    start_date = "2000-04-07"
     end_date = "2030-01-01"
     initial_cash = 1000000
     commission_rate = 0.0003
-    cerebro = Cerebro()
+    strategy_params = {"short_period": 2, "long_period": 23}
+    strategy = DoubleMAStrategy3(df, strategy_params)
+    df = strategy.generate_signal()
+    cerebro = Cerebro_pyd()
     cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
     cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
-    strategy_params = {"short_period": 2, "long_period": 23}
-    cerebro.add_strategy(strategy_class=SimpleMAStrategy3, strategy_params=strategy_params)
     t1 = time.time()
     big_df = cerebro.run()
+    first_buy = big_df["hfq_open"].iloc[0]
+    big_df["bench_value"] = (big_df["hfq_close"] / first_buy) * initial_cash
     t2 = time.time()
-    print(f"回测用时: {(t2-t1):.2f}s")
+    print(f"回测用时: {(t2-t1):.3f}s")
     # 拓展功能
-    from utilities_backtrader import plot_performance, generate_html_report
-    from caculation_strategy import calculate_performance_metrics, format_metrics_as_string, score_strategy, get_his_list
-
-    strategy_name = f"DMA({strategy_params.get('short_period', 'NAN')},{strategy_params.get('long_period', 'NAN')})@{code}"
-    t3 = time.time()
-    results_dict = calculate_performance_metrics(code, big_df, initial_cash, strategy_name)
-    t4 = time.time()
-    print(f"计算性能指标用时: {(t2-t1):.2f}s")
+    strategy_name = f"DMA({strategy_params.get('short_period', 'NAN')},{strategy_params.get('long_period', 'NAN')})"
+    results_dict = calculate_performance_metrics_pyc(code, big_df, initial_cash, strategy_name, strategy_params)
     results_str = format_metrics_as_string(results_dict)
     t5 = time.time()
-    print(f"性能字典转字符串用时: {(t5-t4):.2f}s")
+    print(f"计算性能指标,字典转字符串用时: {(t5-t2):.3f}s")
     print(results_dict, results_str)
     is_csv = True
-    is_html = True
-    is_draw = True
+    is_html = False
+    is_draw = False
     path_list = []
+
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
         big_df.to_csv(csv_path)
@@ -183,7 +185,7 @@ if __name__ == "__main__":
     if is_html:
         his_series = get_his_list(big_df)
         html_path = Path(__file__).parent / f"{strategy_name}.html"
-        generate_html_report(big_df, html_path, strategy_name, results_dict)
+        generate_html_report(big_df, his_series, html_path, strategy_name, results_dict)
         path_list.append(html_path)
     if is_draw:
         plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
