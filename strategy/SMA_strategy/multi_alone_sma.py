@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 project_code = Path(__file__).parent.parent
 sys.path.append(str(project_code))
 
-from get_code import get_data_from_db, get_code_csv
+from get_code import get_data_from_db
 from engine import Cerebro, Cerebro_numba, Cerebro_pyd
 from SMA_class import SimpleMAStrategy3
 from strategy_evaluation import format_metrics_as_string

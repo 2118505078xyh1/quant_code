@@ -7,7 +7,6 @@ sys.path.append(str(Path(__file__).parent.parent.parent))
 sys.path.append(str(Path(__file__).parent.parent))
 from engine import Cerebro, Cerebro_pyd
 from get_data import get_data_from_db
-from stock_chose.get_code import get_code_csv
 from SMA_strategy import SimpleMAStrategy3
 from strategy_evaluation import format_metrics_as_string
 from strategy_report import plot_performance, generate_html_report, get_his_list

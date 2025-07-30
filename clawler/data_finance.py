@@ -4,8 +4,7 @@ import os
 import sys
 import time
 import random
-
-sys.path.append(os.path.dirname(__file__))
+from pathlib import Path
 
 
 def get_stocks_code() -> list[str]:
@@ -14,22 +13,6 @@ def get_stocks_code() -> list[str]:
 
     df = ak.stock_info_a_code_name()
     return df[df["code"].str.startswith(("000", "001", "002", "600", "601", "603", "605"))]["code"].tolist()
-
-
-def get_stocks_code1() -> list[str]:
-    """测试"""
-    list_stocks = []
-    return list_stocks
-
-
-def get_stocks_code2() -> list[str]:
-    """测试"""
-    return get_code_csv("hs300.csv")
-
-
-def get_stocks_code3() -> list[str]:
-    """测试"""
-    return get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")
 
 
 def worker(code, output_dir):
@@ -72,32 +55,21 @@ async def run_batches(codes, output_dir, max_workers=30, batch_size=200):
     print("\n✅ 所有批次完成")
 
 
-def run_fetch_financial_data(output_dir: str, max_workers: int = 20):
-    """
-    执行异步财务数据抓取任务
+# 可作为独立运行，也可被其他脚本调用
+if __name__ == "__main__":
+    sys.path.append(str(Path(__file__).parent.parent))
+    from path_all import stocks_data_finance_path
+    from stock_chose.get_code_finance import get_need_codes
 
-    :param output_dir: 保存目录"
-    :param max_workers: 最大线程数，建议 10~50 之间
-    """
+    # 执行异步财务数据抓取任务
+    output_dir = str(stocks_data_finance_path)  # 保存目录
+    max_workers = 30  #  最大线程数，建议 10~50 之间
     if not output_dir:
         raise ValueError(f"未输入保存目录")
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
-
-    codes = get_stocks_code3()
+    codes = get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")
     print(f"🔍 股票总数：{len(codes)}")
-
     t1 = time.time()
     asyncio.run(run_batches(codes, output_dir=output_dir, max_workers=max_workers))
-    print(f"\n⏱️ 总耗时：{time.time() - t1:.2f}s")
-
-
-# 可作为独立运行，也可被其他脚本调用
-if __name__ == "__main__":
-
-    from path_local_clawler import stocks_data_finance_path, codes_path
-
-    sys.path.append(codes_path)
-    from stock_chose.get_code_finance import get_code_csv, get_need_codes
-
-    run_fetch_financial_data(output_dir=stocks_data_finance_path, max_workers=30)
+    print(f"\n⏱️ 总耗时：{time.time() - t1:.2f}s")  # 630s

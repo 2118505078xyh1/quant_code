@@ -10,10 +10,11 @@ from math import ceil
 import traceback
 from functools import partial
 
-project_code = Path(__file__).parent.parent
+project_code = Path(__file__).parent.parent.parent
 sys.path.append(str(project_code))
 
-from get_data import get_data_from_db, get_code_csv
+from get_data import get_data_from_db
+from stock_chose.get_code import get_code_csv
 from engine import Cerebro, Cerebro_numba, Cerebro_pyd
 from SMA_class import SimpleMAStrategy3
 from strategy_evaluation import format_metrics_as_string

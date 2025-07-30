@@ -11,18 +11,16 @@ from path_all import stocks_database_path, stocks_data_finance_path
 # 数据库duckdb
 def get_code_duckdb(table_name: str) -> list[str]:
     database_path = stocks_database_path
-    if not os.path.exists(database_path) or os.path.getsize(database_path) == 0:
-        print("DuckDB 文件不存在或损坏，正在重建...")
+    if not os.path.exists(database_path):
+        print("DuckDB 文件不存在,正在重建...")
         os.makedirs(os.path.dirname(database_path), exist_ok=True)
-        con = duckdb.connect(database_path)
-        con.execute("CREATE TABLE IF NOT EXISTS test (date TEXT, code TEXT);")
-        con.close()
-        print("初始化完成")
+    if os.path.getsize(database_path) == 0:
+        raise ValueError("DuckDB 文件大小为0")
     con = duckdb.connect(database_path)
-    df_codes = con.execute(f"SELECT DISTINCT code FROM {table_name} where date=DATE '2025-03-31';").fetchdf()
+    df_codes = con.execute(f"SELECT DISTINCT report_code FROM {table_name} where report_date=DATE '2025-03-31';").fetchdf()
     codes = {}
     if not df_codes.empty:
-        codes = set(df_codes["code"])
+        codes = set(df_codes["report_code"])
     return list(codes)
 
 
@@ -40,12 +38,12 @@ def get_code_parquet(parquet_root: str) -> list[str]:
     if not os.path.exists(parquet_root):
         os.makedirs(parquet_root + "none.parquet")
     df = pd.read_parquet(parquet_root, engine="pyarrow")
-    if ("date" not in df.columns) or ("code" not in df.columns):
+    if ("report_date" not in df.columns) or ("report_code" not in df.columns):
         return []
     else:
-        df = df[df["date"] == pd.to_datetime("2025-3-31")]
-        df = df[["code"]]
-        codes = set(df["code"].unique())
+        df = df[df["report_date"] == pd.to_datetime("2025-3-31")]
+        df = df[["report_code"]]
+        codes = set(df["report_code"].unique())
         return list(codes)
 
 

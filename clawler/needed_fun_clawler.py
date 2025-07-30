@@ -76,8 +76,8 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             df[col] = pd.to_numeric(df[col], errors="coerce").round(5)
         df.index = pd.to_datetime(df.index, errors="coerce")
         df = df.reset_index()
-        df["code"] = code
-        df["date"] = df["报告期"]
+        df["report_code"] = code
+        df["report_date"] = df["报告期"]
         # 派生指标
         if "每股盈余公积金" in df.columns and "每股资本公积金" in df.columns:
             df["每股公积金"] = df["每股盈余公积金"] + df["每股资本公积金"]
@@ -86,16 +86,16 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             if col in df.columns:
                 df[col] = (df[col] * 0.01).round(5)
         need_columns = [
-            "date",
-            "code",
+            "report_date",
+            "report_code",
             "营业总收入",
             "营业成本",
             "营业总收入增长率",
             "净利润",
+            "扣非净利润",
             "归母净利润",
             "归属母公司净利润增长率",
             "股东权益合计(净资产)",
-            "摊薄每股净资产_期末股数",
             "经营现金流量净额",
             "基本每股收益",
             "每股净资产",
@@ -111,6 +111,12 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             "总资产报酬率(ROA)",
             "资产负债率",
         ]
+        # a = [
+        #     "report_date","report_code","营业总收入", "营业成本","营业总收入增长率",
+        #     "净利润", "扣非净利润","归母净利润", "归属母公司净利润增长率","股东权益合计(净资产)",
+        #     "经营现金流量净额", "基本每股收益","每股净资产","每股现金流","每股资本公积金",
+        #     "每股盈余公积金", "每股公积金","每股未分配利润","每股经营现金流","毛利率",
+        #     "销售净利率", "净资产收益率(ROE)", "总资产报酬率(ROA)", "资产负债率",
         exist_columns = [col for col in need_columns if col in df.columns]
         time.sleep(random.uniform(0.1, 1))
         return df[exist_columns]
@@ -161,18 +167,18 @@ if __name__ == "__main__":
     temp_path_dealed_stock_em = os.path.join(os.path.dirname(__file__), "dealed_stock_em.csv")
 
     # 获取处理后财务摘要
-    # dealed_abstract_df_sina = finance_data_sina_needed(code="600600")
-    # dealed_abstract_df_sina.to_csv(temp_path_dealed_abstract_sina,encoding='utf-8-sig')
-    # print(dealed_abstract_df_sina)
+    dealed_abstract_df_sina = finance_data_sina_needed(code="600600")
+    dealed_abstract_df_sina.to_csv(temp_path_dealed_abstract_sina, encoding="utf-8-sig")
+    print(dealed_abstract_df_sina, dealed_abstract_df_sina.columns)
 
     # 获取处理后股票日频数据
     code = "000001"
-    a = stock_data_sina_needed(code)
-    print(a)
+    # a = stock_data_sina_needed(code)
+    # print(a)
     # b=stock_data_em_needed(code)
     # print(b)
-    c = stock_data_tx_needed(code)
-    print(c)
+    # c = stock_data_tx_needed(code)
+    # print(c)
     # print(set(b['date'])-set(a['date']))
     # c.to_csv(temp_path_dealed_abstract_sina,encoding='utf-8-sig')
     # tx em 8093 910108
