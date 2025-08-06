@@ -3,7 +3,7 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 # 构建系统配置，用于指定项目的构建后端，比如 setuptools打包、poetry管理项目和依赖、flit
 [tool.black] # 代码格式化
-line-length = 200
+line-length = 150
 target-version = ['py310'] # 指定你的项目兼容的 Python 版本
 # skip-string-normalization = true # 如果不想让 black 统一引号，可以开启这个
 # skip-string-normalization = true  # 不自动转换单双引号

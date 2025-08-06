@@ -15,14 +15,14 @@ project_code = Path(__file__).parent.parent
 sys.path.append(str(project_code))
 
 from get_code import get_data_from_db
-from engine import Cerebro, Cerebro_numba, Cerebro_pyd
+from strategy_engine import Cerebro, Cerebro_numba, Cerebro_pyd
 from SMA_class import SimpleMAStrategy3
 from strategy_evaluation import format_metrics_as_string
 from strategy_report import plot_performance, generate_html_report, get_his_list
-from performance_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc
+from strategy_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc, calculate_performance_metrics_multi
 
 
-def run_strategy_for_one_stock(code: str, df: pd.DataFrame, period_list: List[int]) -> List[dict]:
+def run_strategy_for_one_stock(code: str, init_df: pd.DataFrame, period_list: List[int]) -> List[dict]:
     """单只股票多个参数回测"""
     results = []
     start_date = "2015-01-01"
@@ -30,16 +30,23 @@ def run_strategy_for_one_stock(code: str, df: pd.DataFrame, period_list: List[in
     for period in period_list:
         try:
             strategy_params = {"period": period}
-            strategy = SimpleMAStrategy3(df, strategy_params)
-            sig_df = strategy.generate_signal()
-            cerebro = Cerebro_pyd()
-            init_cash = 1000000
-            cerebro.add_cash_and_comm(cash=init_cash, buy_comm=0.0003, sell_comm=0.0008)
-            cerebro.add_data(sig_df, start_date, end_date)
-            big_df = cerebro.run()
-            first_buy = big_df["hfq_open"].iloc[0]
-            big_df["bench_value"] = (big_df["hfq_close"] / first_buy) * init_cash
-            results_dict = calculate_performance_metrics_pyc(code, big_df, init_cash, f"SMA({period})", strategy_params)
+            strategy_name = f"SMA(params={strategy_params.get('period', 'NAN')})@{code}"
+            strategy = SimpleMAStrategy3(init_df, strategy_params)
+            df = strategy.generate_signal()
+            cerebro = Cerebro()
+            initial_cash = 1000000
+            cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=0.0003, sell_comm=0.0008)
+            cerebro.add_data(df, start_date, end_date)
+            value_df, trade_df = cerebro.run()
+            logging.info(f"{code}处理完成")
+            trade_df["code"] = code
+            dates = value_df.index.to_numpy()
+            strategy_values = value_df["strategy_value"].to_numpy()
+            base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
+            bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
+            mask = trade_df["action"].isin(["sell", "final_hold"])
+            pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
+            results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
             results_dict["period"] = period  # 加上 period 方便分组
             results.append(results_dict)
         except Exception:
@@ -94,17 +101,39 @@ if __name__ == "__main__":
     # 保存原始结果
     df_all.to_csv(current_file.parent / f"{current_file.stem}_raw_results.csv", index=False)
     # 分组统计结果
-    group_df = df_all.groupby("period")[["cagr", "sharpe_ratio", "calmar_ratio", "max_drawdown", "win_ratio", "trade_frequency", "duration_years"]].mean().reset_index()
+    group_df = (
+        df_all.groupby("period")[
+            [
+                "strategy_cagr",
+                "strategy_sharpe",
+                "excess_sharpe",
+                "strategy_calmar",
+                "strategy_max_dd",
+                "alpha",
+                "win_ratio",
+                "trade_frequency",
+                "duration_years",
+            ]
+        ]
+        .mean()
+        .reset_index()
+    )
     print(group_df)
     print(group_df.describe())
     # 保存统计结果
     save_csv_describe = current_file.parent / f"{current_file.stem}_describe.csv"
     plt.figure(figsize=(10, 6))
-    group_df.plot(x="period", y=["cagr", "sharpe_ratio", "calmar_ratio", "win_ratio"], title="", grid=True, ax=plt.gca())
+    group_df.plot(
+        x="period",
+        y=["strategy_cagr", "strategy_sharpe", "excess_sharpe", "strategy_calmar", "alpha", "win_ratio"],
+        title="",
+        grid=True,
+        ax=plt.gca(),
+    )
     plt.tight_layout()
     plt.show()
     plt.figure(figsize=(10, 6))
-    group_df.plot(x="period", y=["cagr"], title="", grid=True, ax=plt.gca())
+    group_df.plot(x="period", y=["strategy_cagr"], title="", grid=True, ax=plt.gca())
     plt.tight_layout()
     plt.show()
     group_df.to_csv(save_csv_describe, index=False)

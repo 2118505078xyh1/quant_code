@@ -106,13 +106,14 @@ if __name__ == "__main__":
 
     df_score = pd.DataFrame()
     query_base = "SELECT DISTINCT code FROM {} "
-    query_base = "SELECT * FROM {} where date==DATE '2025-7-25'"
+    # query_base = "SELECT * FROM {} where date==DATE '2025-7-25'"
     table_name = "stocks_data_all"
     # 连接数据库
     with duckdb.connect(stocks_database_path, read_only=True) as conn:
         df = conn.execute(query_base.format(table_name)).fetchdf()
         conn.close()
-    print(df.columns)
+        print(11)
+    print(df, df.columns)
     print(
         df.where((df["code"] == "000661")).sort_values(by=["code"])[
             ["date", "code", "PE", "PB", "report_date", "NP", "NP_TTM", "REV", "REV_TTM", "ROE", "ROE_TTM", "GPM", "NP_YoY", "Rev_YoY", "EPS", "EPS_TTM", "BVPS"]

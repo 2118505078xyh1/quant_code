@@ -1,6 +1,52 @@
-# quant
-# python -m ensurepip --default-pip
-# python.exe -m pip install --upgrade pip
-# pip install 
-# pip install -r requirements.txt
+# 一个自用的量化研究工具
 
+用于A股策略辅助研究,只考虑小时频,日频,周频,月频,年频时间尺度上的研究
+
+## 已包含以下功能
+
+### 1.A股股票基础数据与财务数据抓取（异步+多线程）
+
+参考了akshare库,
+分别包含18列数据
+"date","code","open","close","high","low",
+"pre_close","hfq_open","hfq_close","hfq_high","hfq_low",
+"volume","value","turnover","amplitude","pct_change",
+"chg","outstanding_shares","outstanding_market"
+和24列数据
+"report_date","report_code","营业总收入","营业成本","营业总收入增长率" ,
+"净利润","扣非净利润","归母净利润","归属母公司净利润增长率","股东权益合计(净资产)",
+"经营现金流量净额","基本每股收益","每股净资产","每股现金流","每股资本公积金",
+"每股盈余公积金","每股公积金","每股未分配利润","每股经营现金流","毛利率",
+"销售净利率","净资产收益率(ROE)","总资产报酬率(ROA)","资产负债率".
+
+### 2.两个ui框架
+
+### 3.抓取当天快照，并当日截面多因子选股
+
+### 4.duckdb数据库管理
+
+### 5.事件驱动型策略回测框架
+
+参考了backtrader库
+
+### 6.常见因子计算
+
+### 7.因子评价评分系统
+
+IC,IR,IC_IR
+
+### 7.常见策略实现
+
+SMA,DMA,多因子选股等
+
+### 8.策略评价评分系统
+
+夏普比率,卡玛比率,最大回撤等
+
+## 下一步
+
+### 1.完善现有策略回测与因子计算框架
+
+### 2.增加因子看板ui
+
+### 3.增加实盘接口

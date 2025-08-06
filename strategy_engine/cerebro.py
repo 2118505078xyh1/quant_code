@@ -1,5 +1,6 @@
 import pandas as pd
-from typing import Dict, Any, Protocol
+import numpy as np
+from typing import Dict, Any, Protocol, Tuple
 
 
 class StrategyProtocal(Protocol):
@@ -13,11 +14,12 @@ def add_strategy(self, strategy_class: type[StrategyProtocal], strategy_params: 
 
 class Cerebro:
     def __init__(self):
-        # needed state
+        # needed action
         self.buy_price_recent = 0
         self.hold_position = 0
         self.cash = 0
-        self.results_history = []
+        self.trades = []
+        self.values = []
 
     def add_cash_and_comm(self, cash: int, buy_comm: float, sell_comm: float):
         # cash & commission
@@ -28,30 +30,25 @@ class Cerebro:
 
     def add_data(self, df: pd.DataFrame, start_date: str, end_date: str):
         # data
-        self.init_df = df
+        self.df = df.copy()
         self.start_date = pd.to_datetime(start_date)
         self.end_date = pd.to_datetime(end_date)
 
-    def _record_daily_list(self, date, close_price, state, comm, buy_cost, hold_cost, g_pnl, n_pnl):
-        hold_value = self.hold_position * close_price
-        total_value = self.cash + hold_value
+    def _record_daily_list(self, date, action, price, comm, pnl):
+
         daily_record = {
             "date": date,
-            "state": state,
-            "hold_position": self.hold_position,
-            "comm": comm,
-            "buy_cost": buy_cost,
-            "hold_cost": hold_cost,
+            "action": action,
+            "price": price,
+            "size": self.hold_position,
+            "commission": comm,
             "cash": self.cash,
-            "hold_value": hold_value,
-            "gross_pnl": g_pnl,
-            "net_pnl": n_pnl,
-            "total_value": total_value,
+            "pnl": pnl,
         }  # 13-3-2-1
-        self.results_history.append(daily_record)
+
+        self.trades.append(daily_record)
 
     def _prepare_data(self):
-        self.df = self.init_df.copy()
         self.df = self.df.loc[(self.df["date"] >= self.start_date) & (self.df["date"] <= self.end_date), :].copy().reset_index(drop=True)
         if self.df.empty:
             raise ValueError("对特定时间范围没有有效数据")
@@ -67,48 +64,44 @@ class Cerebro:
         comm = buy_price * buy_size * self.buy_comm_rate
         buy_cost = buy_price * buy_size
         if buy_size <= 0 or self.cash < buy_cost + comm:
-            return "", 0, 0, 0
+            return "", 0
         hold_cost = buy_cost + comm
         self.cash -= hold_cost
         self.buy_price_recent = buy_price
         self.hold_position += buy_size
-        return "Buy", comm, buy_cost, hold_cost
+        return "buy", comm
 
     def _execute_sell(self, sell_price):
         comm = self.hold_position * sell_price * self.sell_comm_rate
         self.cash = self.cash + (self.hold_position * sell_price - comm)
-        g_pnl = (sell_price - self.buy_price_recent) * self.hold_position
-        n_pnl = (sell_price - self.buy_price_recent) * self.hold_position - self.buy_price_recent * self.hold_position * self.buy_comm_rate - comm
-        self.hold_position = 0
-        return "Sell", comm, g_pnl, n_pnl
+        pnl = (sell_price - self.buy_price_recent) * self.hold_position - self.buy_price_recent * self.hold_position * self.buy_comm_rate - comm
+        return "sell", comm, pnl
 
-    def run(self) -> pd.DataFrame:
+    def run(self) -> Tuple[pd.DataFrame, np.array]:
         self._prepare_data()
         for row_tuple in self.df.itertuples():
-            # row: TradeBar = cast(TradeBar, row_tuple)  # cast 是给类型检查器看的“注释型”类型转换。
-            # print(row, type(row), row_tuple, type(row_tuple))
-            state, comm, buy_cost, hold_cost, g_pnl, n_pnl = ("", 0, 0, 0, 0, 0)
+            action, comm, pnl = ("", 0, 0)
+            open_price = row_tuple.hfq_open
+            close_price = row_tuple.hfq_close
+            date = row_tuple.date
             if row_tuple.buy and self.hold_position == 0:
-                buy_price = row_tuple.hfq_open
                 used_buy_price = float(str(row_tuple.hfq_pre_close))
                 buy_size = int((self.cash * 0.98) / (used_buy_price * 100)) * 100
-                state, comm, buy_cost, hold_cost = self._execute_buy(buy_price, buy_size)
+                action, comm = self._execute_buy(open_price, buy_size)
+                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
             elif row_tuple.sell and self.hold_position > 0:
-                sell_price = row_tuple.hfq_open
-                state, comm, g_pnl, n_pnl = self._execute_sell(sell_price)
-            # print(row_tuple.Index == len(self.df) - 1, (self.hold_position > 0), row_tuple.buy, (state == "Buy"))
-            if (row_tuple.Index == len(self.df) - 1) and (self.hold_position > 0) and (state != "Buy"):
+                action, comm, pnl = self._execute_sell(open_price)
+                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
+                self.hold_position = 0
+            # print(row_tuple.Index == len(self.df) - 1, (self.hold_position > 0), row_tuple.buy, (action == "Buy"))
+            if (row_tuple.Index == len(self.df) - 1) and (self.hold_position > 0) and (action != "buy"):
                 close_last = float(str(row_tuple.hfq_close))
-                n_pnl = (close_last - self.buy_price_recent) * self.hold_position
-                g_pnl = n_pnl - self.buy_price_recent * self.hold_position * self.buy_comm_rate
-                state = "Hold_last"
-                history_log = f"Hold_last {self.hold_position}股@{row_tuple.hfq_close:.2f}"
-            self._record_daily_list(row_tuple.date, row_tuple.hfq_close, state, comm, buy_cost, hold_cost, g_pnl, n_pnl)
-        results_df = pd.DataFrame(self.results_history)
-        results_df["date"] = pd.to_datetime(results_df["date"])
-        self.df.set_index("date", inplace=True)
-        results_df.set_index("date", inplace=True)
-        big_df = self.df.join(results_df, how="left")  # 或 "inner"
-        big_df.reset_index(inplace=True)
-        # big_df = pd.merge(self.df, results_df, on="date")
-        return big_df
+                pnl = (close_last - self.buy_price_recent) * self.hold_position - self.buy_price_recent * self.hold_position * self.buy_comm_rate
+                action = "final_hold"
+                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
+            total_value = self.cash + self.hold_position * float(str(close_price))
+            self.values.append([date, total_value])
+        trades_df = pd.DataFrame(self.trades)
+        trades_df["date"] = pd.to_datetime(trades_df["date"])
+        values_df = pd.DataFrame(self.values, columns=["date", "strategy_value"]).set_index("date") / self.init_cash
+        return values_df, trades_df

@@ -139,61 +139,86 @@ if __name__ == "__main__":
     # df = pd.read_csv(csv_path, parse_dates=['date'], index_col='date')
     # DATA_ROOT = '<data_root>/stock_data_parquet/'
     # df = pd.read_parquet(DATA_ROOT,engine='pyarrow',filters=[('code', '==', '601898')],)
-    project_code = Path(__file__).parent.parent
+    project_code = Path(__file__).parent.parent.parent
     sys.path.append(str(project_code))
     from get_data import get_data_from_db
-    from engine import Cerebro, Cerebro_pyd
+    from strategy_engine import Cerebro, Cerebro_pyd
     from strategy_evaluation import format_metrics_as_string
     from strategy_report import plot_performance, generate_html_report, get_his_list
-    from performance_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc
+    from strategy_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc, calculate_performance_metrics_multi
 
+    t0 = time.time()
     code = "601898"
     df = get_data_from_db(code)[code]
-    start_date = "2000-04-07"
-    end_date = "2030-01-01"
-    initial_cash = 1000000
-    commission_rate = 0.0003
     strategy_params = {"short_period": 2, "long_period": 23}
+    strategy_name = f"DMA(params={strategy_params.get('short_period', 'NAN'),strategy_params.get('long_period', 'NAN')})@{code}"
     strategy = DoubleMAStrategy3(df, strategy_params)
     df = strategy.generate_signal()
-    cerebro = Cerebro_pyd()
-    cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
-    cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
     t1 = time.time()
-    big_df = cerebro.run()
-    first_buy = big_df["hfq_open"].iloc[0]
-    big_df["bench_value"] = (big_df["hfq_close"] / first_buy) * initial_cash
+    print(f"生成信号用时: {(t1-t0):.5f}s")
+    cerebro = Cerebro()
+    start_date = "2000-04-07"
+    end_date = "2030-01-01"
+    cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
+    initial_cash = 1000000
+    commission_rate = 0.0003
+    cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
+    value_df, trade_df = cerebro.run()
     t2 = time.time()
-    print(f"回测用时: {(t2-t1):.3f}s")
-    # 拓展功能
-    strategy_name = f"DMA({strategy_params.get('short_period', 'NAN')},{strategy_params.get('long_period', 'NAN')})"
-    results_dict = calculate_performance_metrics_pyc(code, big_df, initial_cash, strategy_name, strategy_params)
-    results_str = format_metrics_as_string(results_dict)
-    t5 = time.time()
-    print(f"计算性能指标,字典转字符串用时: {(t5-t2):.3f}s")
-    print(results_dict, results_str)
-    is_csv = True
-    is_html = False
-    is_draw = False
-    path_list = []
+    print(f"回测用时: {(t2-t1):.5f}s")
 
+    # 拓展功能
+    trade_df["code"] = code
+    dates = value_df.index.to_numpy()
+    strategy_values = value_df["strategy_value"].to_numpy()
+    base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
+    bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
+    mask = trade_df["action"].isin(["sell", "final_hold"])
+    pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
+    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
+    results_str = format_metrics_as_string(results_dict)
+    t3 = time.time()
+    print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
+    print(f"回测总用时: {(t3-t0):.5f}s")
+    print(results_str)
+
+    is_csv = True
+    is_html = True
+    is_draw = True
+    path_list = []
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
-        big_df.to_csv(csv_path)
+        trade_df.to_csv(csv_path)
         print(f"回测结果已保存至csv文件,位置 {csv_path}")
         path_list.append(csv_path)
     if is_html:
-        his_series = get_his_list(big_df)
+        trade_df = trade_df.loc[trade_df["action"] != ""]
+        his_series = get_his_list(trade_df)
         html_path = Path(__file__).parent / f"{strategy_name}.html"
-        generate_html_report(big_df, his_series, html_path, strategy_name, results_dict)
+        generate_html_report(his_series, html_path, strategy_name, results_dict)
         path_list.append(html_path)
     if is_draw:
         plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
-        plot_performance(big_df, plot_path, strategy_name)
+        plot_performance(dates, strategy_values, bench_values, plot_path, strategy_name)
         path_list.append(plot_path)
-    t2 = time.time()
-    print(f"回测用时: {(t2-t1):.2f}s")
+    t4 = time.time()
+    print(f"生成html,csv用时: {(t4-t3):.5f}s")
+    print(f"回测总用时: {(t4-t0):.5f}s")
     time.sleep(5)
     for _ in path_list:
         if _.exists() and _.is_file():
             _.unlink()
+# Strategy: DMA(2,23) | Code: 601898
+# Period: 2008-03-12 ~ 2025-07-25 (16.72 years)
+# -----------------------------------------------------------------------------------------------
+# Start Value: 1,000,000.00 | End Value: 1,914,707.08
+# -----------------------------------------------------------------------------------------------
+# Returns              |        Strategy |       Benchmark |      Difference
+# Total Return         |          91.47% |         -24.34% |         115.81%
+# CAGR                 |           3.96% |          -1.65% |           5.62%
+# -----------------------------------------------------------------------------------------------
+# Risk & Trade Metrics:
+# Max Drawdown:  -37.15%        Sharpe Ratio:  0.16           Calmar Ratio:  0.11
+# Trading Statistics:
+# Win Rate:      30.06%         Trade Frequency:9.75           P/L Ratio:     2.77
+# Total Trades:  163

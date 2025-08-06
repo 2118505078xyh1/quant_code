@@ -7,13 +7,14 @@ from pathlib import Path
 from typing import Dict, List, Type
 
 sys.path.append(str(Path(__file__).parent.parent))
-
-from get_data import get_data_from_db, get_code_csv
+sys.path.append(str(Path(__file__).parent.parent.parent))
+from get_data import get_data_from_db
+from stock_chose.get_code import get_code_csv
 from DMA_strategy import DoubleMAStrategy3
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from strategy_evaluation import format_metrics_as_string
-from performance_metrics import calculate_performance_metrics
-from engine import Cerebro, Cerebro_numba, Cerebro_pyd
+from strategy_metrics import calculate_performance_metrics, calculate_performance_metrics_multi
+from strategy_engine import Cerebro, Cerebro_numba, Cerebro_pyd
 
 
 def setup_logging_for_process():
@@ -29,17 +30,26 @@ def one_stock(code: str, df: pd.DataFrame, strategy_class: type, strategy_params
         end_date = "2030-01-01"
         if df is None or df.empty or len(df) < strategy_params["long_period"]:
             raise ValueError(f"数据无效或太短：{code}")
+        strategy_name = f"DMA(params={strategy_params.get('short_period', 'NAN'),strategy_params.get('long_period', 'NAN')})@{code}"
         strategy = strategy_class(df, strategy_params)
         df = strategy.generate_signal()
-        cerebro = Cerebro_pyd()
-        cerebro.add_cash_and_comm(cash=1000000, buy_comm=0.0003, sell_comm=0.0008)
+        cerebro = Cerebro()
+        initial_cash = 1000000
+        cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=0.0003, sell_comm=0.0008)
         cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
-        big_df = cerebro.run()
+        value_df, trade_df = cerebro.run()
         logging.info(f"{code}处理完成")
-        results_dict = calculate_performance_metrics(code, big_df, 1000000, f"DMA({strategy_params.get('short_paried','NAN')},{strategy_params.get('long_paried','NAN')})")
+        trade_df["code"] = code
+        dates = value_df.index.to_numpy()
+        strategy_values = value_df["strategy_value"].to_numpy()
+        base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
+        bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
+        mask = trade_df["action"].isin(["sell", "final_hold"])
+        pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
+        results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
         results_str = format_metrics_as_string(results_dict)
         logging.debug(results_str)
-        return big_df, results_dict, results_str
+        return code, results_dict
     except Exception as e:
         logging.error(f"{code} 出错：{e}")
         traceback.print_exc()
@@ -57,9 +67,9 @@ def run_backtests_in_parallel(strategy_class: Type, strategy_params: Dict, all_d
     # as_completed 会在任何一个future完成时立即返回它
     for future in as_completed(futures):
         result_one = future.result()
-        code = "nan"
+        code = ""
         if result_one != None:
-            code = result_one[1]["code"]
+            code = result_one[0]
         try:
             # one_stock 应该返回一个元组 (df_result, dict_metrics)
             if result_one != None and result_one[1]:  # 确保结果和指标字典非空
@@ -80,7 +90,18 @@ def params_for_stocks(short_period: int, long_period: int, all_data: Dict[str, p
     strategy_class = DoubleMAStrategy3
     strategy_params = {"short_period": short_period, "long_period": long_period}
     all_dict_df = run_backtests_in_parallel(strategy_class, strategy_params, all_data, code_list)
-    need_columns = ["cagr", "benchmark_cagr", "sharpe_ratio", "calmar_ratio", "max_drawdown", "pl_ratio", "win_ratio", "trade_frequency"]
+    need_columns = [
+        "strategy_cagr",
+        "bench_cagr",
+        "strategy_sharpe",
+        "strategy_calmar",
+        "strategy_max_dd",
+        "excess_calmar",
+        "alpha",
+        "pl_ratio",
+        "win_ratio",
+        "trade_frequency",
+    ]
     need_df = all_dict_df[need_columns].apply(pd.to_numeric, errors="coerce")
     describe_df = need_df.describe()
     row_mean = describe_df.loc["mean"]

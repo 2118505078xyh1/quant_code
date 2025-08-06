@@ -5,63 +5,6 @@ from typing import Dict, Any
 #     """
 #     将包含性能指标的字典格式化为漂亮的、可读的字符串。
 #     这个函数只负责展示，不负责计算。
-#     """
-#     if not metrics:
-#         return "没有指标展示."
-#     # 使用 .get(key, default_value) 来安全地获取值
-#     s = []
-#     s.append(f"\n{'='*29} 回测结果及分析 {'='*29}")
-#     s.append(f"Strategy: {metrics.get('strategy_name', 'N/A')} on Code: {metrics.get('code', 'N/A')}")
-#     s.append(f"Period: {metrics.get('start_date', 'N/A')} to {metrics.get('end_date', 'N/A')} ({metrics.get('duration_years', 0):.2f} years)")
-#     s.append("-" * 75)
-#     s.append(f"Start Value: {metrics.get('start_value', 0):>15,.2f} | End Value: {metrics.get('end_value', 0):>18,.2f}")
-#     s.append("-" * 75)
-#     s.append(f"                  | {'Strategy':>15} | {'Benchmark':>15}")
-#     s.append(f"Total Return      | {metrics.get('total_return', 0):>15.2%} | {metrics.get('benchmark_return', 0):>15.2%}")
-#     s.append(f"CAGR              | {metrics.get('cagr', 0):>15.2%} | {metrics.get('benchmark_cagr', 0):>15.2%}")
-#     s.append("-" * 75)
-#     s.append("Risk & Trade Metrics:")
-#     s.append(f"  Max Drawdown    : {metrics.get('max_drawdown', 0):.2%}")
-#     s.append(f"  Sharpe Ratio    : {metrics.get('sharpe_ratio', 0):.2f}")
-#     s.append(f"  Calmar Ratio    : {metrics.get('calmar_ratio', 0):.2f}")
-#     s.append("-" * 75)
-#     s.append("Trading Statistics:")
-#     s.append(f"  Total Trades    : {metrics.get('num_trades', 0)}")
-#     s.append(f"  Win Rate        : {metrics.get('win_ratio', 0):.2%}")
-#     s.append(f"  Profit/Loss Ratio : {metrics.get('pl_ratio', 0):.2f}")
-#     s.append(f"  Trade Frequency : {metrics.get('trade_frequency', 0):.2f} trades/year")
-#     s.append("=" * 75)
-#     return "\n".join(s)
-# def format_metrics_as_string(metrics: Dict[str, Any]) -> str:
-#     """
-#     将包含性能指标的字典格式化为漂亮的、可读的字符串。
-#     这个函数只负责展示，不负责计算。
-#     """
-#     if not metrics:
-#         return "没有指标展示."
-#     s = []
-#     s.append(f"\n{'='*35} 回测结果及分析 {'='*35}")
-#     s.append(f"Strategy: {metrics.get('strategy_name', 'N/A')} on Code: {metrics.get('code', 'N/A')}")
-#     s.append(f"Period: {metrics.get('start_date', 'N/A')} to {metrics.get('end_date', 'N/A')} ({metrics.get('duration_years', 0):.2f} years)")
-#     s.append("-" * 100)
-#     s.append(f"{'Start Value':<20}: {metrics.get('start_value', 0):>20,.2f} | {'End Value':<20}: {metrics.get('end_value', 0):>20,.2f}")
-#     s.append("-" * 100)
-#     s.append(f"{'':<20} | {'Strategy':>20} | {'Benchmark':>20}")
-#     s.append(f"{'Total Return':<20} | {metrics.get('total_return', 0):>20.2%} | {metrics.get('benchmark_return', 0):>20.2%}")
-#     s.append(f"{'CAGR':<20} | {metrics.get('cagr', 0):>20.2%} | {metrics.get('benchmark_cagr', 0):>20.2%}")
-#     s.append("-" * 100)
-#     s.append("Risk & Trade Metrics:")
-#     s.append(f"{'Max Drawdown':<20}: {metrics.get('max_drawdown', 0):>20.2%}")
-#     s.append(f"{'Sharpe Ratio':<20}: {metrics.get('sharpe_ratio', 0):>20.2f}")
-#     s.append(f"{'Calmar Ratio':<20}: {metrics.get('calmar_ratio', 0):>20.2f}")
-#     s.append("-" * 100)
-#     s.append("Trading Statistics:")
-#     s.append(f"{'Total Trades':<20}: {metrics.get('num_trades', 0):>20}")
-#     s.append(f"{'Win Rate':<20}: {metrics.get('win_ratio', 0):>20.2%}")
-#     s.append(f"{'Profit/Loss Ratio':<20}: {metrics.get('pl_ratio', 0):>20.2f}")
-#     s.append(f"{'Trade Frequency':<20}: {metrics.get('trade_frequency', 0):>20.2f} trades/year")
-#     s.append("=" * 100)
-#     return "\n".join(s)
 def format_metrics_as_string(metrics: Dict[str, Any]) -> str:
     """
     将包含性能指标的字典格式化为可读字符串（每行多展示一些指标）。
@@ -70,24 +13,41 @@ def format_metrics_as_string(metrics: Dict[str, Any]) -> str:
         return "没有指标展示."
 
     s = []
-    s.append(f"\n{'='*35} 回测结果及分析 {'='*35}")
+    s.append(f"\n{'='*30} 回测结果及分析 {'='*30}")
     s.append(f"Strategy: {metrics.get('strategy_name', 'N/A')} | Code: {metrics.get('code', 'N/A')}")
     s.append(f"Period: {metrics.get('start_date', 'N/A')} ~ {metrics.get('end_date', 'N/A')} " f"({metrics.get('duration_years', 0):.2f} years)")
-    s.append("-" * 95)
     s.append(f"Start Value: {metrics.get('start_value', 0):,.2f} | " f"End Value: {metrics.get('end_value', 0):,.2f}")
-    s.append("-" * 95)
-    s.append(f"{'Returns':<20} | {'Strategy':>15} | {'Benchmark':>15} | {'Difference':>15}")
+    s.append("-" * 70)
+    # 收益类
+    s.append(f"{'Returns:':<15} |{'Strategy':>15} |{'Benchmark':>15} |{'Excess':>15}")
+    rows = [("Total Return", "strategy_return", "bench_return", "excess_return", "%"), ("CAGR", "strategy_cagr", "bench_cagr", "excess_cagr", "%")]
+    for name, s_key, b_key, e_key, fmt in rows:
+        s.append(f"{name:<15} |{metrics.get(s_key,0):>15.2{fmt}} |" f"{metrics.get(b_key,0):>15.2{fmt}} |" f"{metrics.get(e_key,0):>15.2{fmt}} |")
+    s.append("-" * 70)
+    # 风险类
+    s.append("Risk Metrics:")
+    rows = [
+        ("Volatility", "strategy_volatility", "bench_volatility", "excess_volatility", "%"),
+        ("Max Drawdown", "strategy_max_dd", "bench_max_dd", "excess_max_dd", "%"),
+        ("Calmar Ratio", "strategy_calmar", "bench_calmar", "excess_calmar", "f"),
+        ("Sharpe Ratio", "strategy_sharpe", "bench_sharpe", "excess_sharpe", "f"),
+    ]
+    for name, s_key, b_key, e_key, fmt in rows:
+        s.append(f"{name:<15} |{metrics.get(s_key,0):>15.2{fmt}} |" f"{metrics.get(b_key,0):>15.2{fmt}} |" f"{metrics.get(e_key,0):>15.2{fmt}} |")
     s.append(
-        f"{'Total Return':<20} | {metrics.get('total_return', 0):>15.2%} | "
-        f"{metrics.get('benchmark_return', 0):>15.2%} | "
-        f"{metrics.get('total_return', 0) - metrics.get('benchmark_return', 0):>15.2%}"
+        f"{'Sortino:':<11}{metrics.get('sortino_ratio',0):>3.2f} |"
+        f"{'Alpha:':<11}{metrics.get('alpha',0):>3.2f} |"
+        f"{'Beta:':<11}{metrics.get('beta',0):>3.2f} |"
     )
-    s.append(f"{'CAGR':<20} | {metrics.get('cagr', 0):>15.2%} | " f"{metrics.get('benchmark_cagr', 0):>15.2%} | " f"{metrics.get('cagr', 0) - metrics.get('benchmark_cagr', 0):>15.2%}")
-    s.append("-" * 95)
-    s.append("Risk & Trade Metrics:")
-    s.append(f"{'Max Drawdown:':<15}{metrics.get('max_drawdown',0):<15.2%}{'Sharpe Ratio:':<15}{metrics.get('sharpe_ratio',0):<15.2f}{'Calmar Ratio:':<15}{metrics.get('calmar_ratio',0):<15.2f}")
+    s.append("-" * 70)
+    # 交易类
     s.append("Trading Statistics:")
-    s.append(f"{'Win Rate:':<15}{metrics.get('win_ratio',0):<15.2%}{'Trade Frequency:':<15}{metrics.get('trade_frequency',0):<15.2f}{'P/L Ratio:':<15}{metrics.get('pl_ratio', 0):<15.2f}")
-    s.append(f"{'Total Trades:':<15}{metrics.get('num_trades',0):<15} ")
-    s.append("=" * 95)
+    s.append(
+        f"{'Total Trades:':<13}{metrics.get('tot_trades',0):>6} |"
+        f"{'Profit Trades:':<18}{metrics.get('profit_trades',0):>6} |"
+        f"{'Loss Trades:':<13}{metrics.get('loss_trades',0):>6} |"
+    )
+    s.append(f"{'Win Rate:':<13}{metrics.get('win_ratio',0):>6.2%} |" f"{'Daily Win Rate:':<18}{metrics.get('daily_win_ratio',0):>6.2%} |")
+    s.append(f"{'P/L Ratio:':<13}{metrics.get('pl_ratio',0):>6.2f} |" f"{'Trade Freq(/year):':<18}{metrics.get('trade_frequency',0):>6.2f} |")
+    s.append("=" * 70)
     return "\n".join(s)

@@ -142,58 +142,65 @@ if __name__ == "__main__":
     project_code = Path(__file__).parent.parent.parent
     sys.path.append(str(project_code))
     from get_data import get_data_from_db
-    from engine import Cerebro, Cerebro_numba, Cerebro_pyd
+    from strategy_engine import Cerebro, Cerebro_numba, Cerebro_pyd
     from strategy_evaluation import format_metrics_as_string
+    from strategy_metrics import calculate_performance_metrics_multi
     from strategy_report import plot_performance, generate_html_report, get_his_list
-    from performance_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc, calculate_performance_metrics_cupy
 
+    t0 = time.time()
     code = "601898"
     df = get_data_from_db(code)[code]
-    start_date = "2015-01-16"
-    end_date = "2030-01-01"
-    initial_cash = 1000000
-    commission_rate = 0.0003
-    strategy_params = {"period": 15}
-    t0 = time.time()
+    strategy_params = {"period": 20}
+    strategy_name = f"SMA(params={strategy_params.get('period', 'NAN')})@{code}"
     strategy = SimpleMAStrategy3(df, strategy_params)
     df = strategy.generate_signal()
     t1 = time.time()
     print(f"生成信号用时: {(t1-t0):.5f}s")
-    cerebro = Cerebro_pyd()
-    cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
+
+    cerebro = Cerebro()
+    start_date = "2015-01-01"
+    end_date = "2030-01-01"
     cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
-    big_df = cerebro.run()
-    first_buy = big_df["hfq_open"].iloc[0]
-    big_df["bench_value"] = (big_df["hfq_close"] / first_buy) * initial_cash
+    initial_cash = 1000000
+    commission_rate = 0.0003
+    cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
+    value_df, trade_df = cerebro.run()
     t2 = time.time()
     print(f"回测用时: {(t2-t1):.5f}s")
+
     # 拓展功能
-    strategy_name = f"SMA({strategy_params.get('period', 'NAN')})"
-    results_dict = calculate_performance_metrics(code, big_df, initial_cash, strategy_name, strategy_params)
+    trade_df["code"] = code
+    dates = value_df.index.to_numpy()
+    strategy_values = value_df["strategy_value"].to_numpy()
+    base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
+    bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
+    mask = trade_df["action"].isin(["sell", "final_hold"])
+    pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
+    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
     results_str = format_metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")
-    print(results_dict, results_str)
-    is_csv = False
-    is_html = False
-    is_draw = False
+    print(results_str, results_dict)
+
+    is_csv = True
+    is_html = True
+    is_draw = True
     path_list = []
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
-        big_df.to_csv(csv_path)
+        trade_df.to_csv(csv_path)
         print(f"回测结果已保存至csv文件,位置 {csv_path}")
         path_list.append(csv_path)
     if is_html:
-        his_series = get_his_list(big_df)
-        # for x in his_series:
-        #     print(x)
+        trade_df = trade_df.loc[trade_df["action"] != ""]
+        his_series = get_his_list(trade_df)
         html_path = Path(__file__).parent / f"{strategy_name}.html"
-        generate_html_report(big_df, his_series, html_path, strategy_name, results_dict)
+        generate_html_report(his_series, html_path, strategy_name, results_dict)
         path_list.append(html_path)
     if is_draw:
         plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
-        plot_performance(big_df, plot_path, strategy_name)
+        plot_performance(dates, strategy_values, bench_values, plot_path, strategy_name)
         path_list.append(plot_path)
     t4 = time.time()
     print(f"生成html,csv用时: {(t4-t3):.5f}s")

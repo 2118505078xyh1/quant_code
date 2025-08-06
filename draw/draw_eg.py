@@ -47,3 +47,5 @@ fig_plotly.write_html(temp_path)
 webbrowser.open(temp_path)
 time.sleep(3)
 os.remove(temp_path)
+plt.rcParams["font.sans-serif"] = ["SimHei"]  # 设置中文字体（黑体）
+plt.rcParams["axes.unicode_minus"] = False  # 正常显示负号
