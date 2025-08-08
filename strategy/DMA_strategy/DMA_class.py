@@ -106,9 +106,9 @@ class DoubleMAStrategy3:
         ma_long_col_name = f"ma{long_period}"
         # 1. 准备用于计算的数据
         self.df["pre_close"] = self.df["close"].shift(1)
-        self.df["hfq_pre_close"] = self.df["hfq_close"].shift(1)
+        # self.df["hfq_pre_close"] = self.df["hfq_close"].shift(1)
         # 2. 计算技术指标 (Moving Average)
-        signal_by_col = "hfq_pre_close"
+        signal_by_col = "pre_close"
         self.df[ma_short_col_name] = self.df[signal_by_col].rolling(window=short_period).mean()
         self.df[ma_long_col_name] = self.df[signal_by_col].rolling(window=long_period).mean()
         self.df.dropna(subset=[ma_long_col_name], inplace=True)
@@ -153,13 +153,13 @@ if __name__ == "__main__":
     strategy_params = {"short_period": 2, "long_period": 23}
     strategy_name = f"DMA(params={strategy_params.get('short_period', 'NAN'),strategy_params.get('long_period', 'NAN')})@{code}"
     strategy = DoubleMAStrategy3(df, strategy_params)
-    df = strategy.generate_signal()
+    sig_df = strategy.generate_signal()
     t1 = time.time()
     print(f"生成信号用时: {(t1-t0):.5f}s")
     cerebro = Cerebro()
-    start_date = "2000-04-07"
+    start_date = "2000-01-01"
     end_date = "2030-01-01"
-    cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
+    cerebro.add_data(df=sig_df, start_date=start_date, end_date=end_date)
     initial_cash = 1000000
     commission_rate = 0.0003
     cerebro.add_cash_and_comm(cash=initial_cash, buy_comm=commission_rate, sell_comm=commission_rate)
@@ -168,11 +168,12 @@ if __name__ == "__main__":
     print(f"回测用时: {(t2-t1):.5f}s")
 
     # 拓展功能
+    bench_df = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), ["date", "close", "open"]].set_index("date")
+    bench_values = bench_df["close"].to_numpy() / bench_df["open"].iloc[0]
     trade_df["code"] = code
+    value_df = value_df.reindex(bench_df.index, method="bfill")
     dates = value_df.index.to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
-    base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
-    bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
     mask = trade_df["action"].isin(["sell", "final_hold"])
     pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
     results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
@@ -181,10 +182,11 @@ if __name__ == "__main__":
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")
     print(results_str)
+    # print(bench_df)
 
     is_csv = True
     is_html = True
-    is_draw = True
+    is_draw = False
     path_list = []
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
@@ -204,10 +206,7 @@ if __name__ == "__main__":
     t4 = time.time()
     print(f"生成html,csv用时: {(t4-t3):.5f}s")
     print(f"回测总用时: {(t4-t0):.5f}s")
-    time.sleep(5)
-    for _ in path_list:
-        if _.exists() and _.is_file():
-            _.unlink()
+
 # Strategy: DMA(2,23) | Code: 601898
 # Period: 2008-03-12 ~ 2025-07-25 (16.72 years)
 # -----------------------------------------------------------------------------------------------

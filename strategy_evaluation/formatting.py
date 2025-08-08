@@ -14,7 +14,7 @@ def format_metrics_as_string(metrics: Dict[str, Any]) -> str:
 
     s = []
     s.append(f"\n{'='*30} 回测结果及分析 {'='*30}")
-    s.append(f"Strategy: {metrics.get('strategy_name', 'N/A')} | Code: {metrics.get('code', 'N/A')}")
+    s.append(f"Strategy: {metrics.get('strategy_name', 'N/A')} ")
     s.append(f"Period: {metrics.get('start_date', 'N/A')} ~ {metrics.get('end_date', 'N/A')} " f"({metrics.get('duration_years', 0):.2f} years)")
     s.append(f"Start Value: {metrics.get('start_value', 0):,.2f} | " f"End Value: {metrics.get('end_value', 0):,.2f}")
     s.append("-" * 70)

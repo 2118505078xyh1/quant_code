@@ -45,26 +45,26 @@ class Cerebro:
             "cash": self.cash,
             "pnl": pnl,
         }  # 13-3-2-1
-
+        # print(daily_record)
         self.trades.append(daily_record)
 
     def _prepare_data(self):
         self.df = self.df.loc[(self.df["date"] >= self.start_date) & (self.df["date"] <= self.end_date), :].copy().reset_index(drop=True)
         if self.df.empty:
             raise ValueError("对特定时间范围没有有效数据")
-        need_columns = ["date", "hfq_open", "hfq_close", "hfq_pre_close", "buy", "sell"]
+        need_columns = ["date", "open", "close", "pre_close", "buy", "sell"]
         if not set(need_columns).issubset(self.df.columns):
             missing = set(need_columns) - set(self.df.columns)
             raise ValueError(f"输入数据缺少必需的列: {missing}")
-        cols = ["hfq_open", "hfq_close", "hfq_pre_close"]
+        cols = ["open", "close", "pre_close"]
         self.df[cols] = self.df[cols].astype(float).round(3)
         # self.df[["open", "close", "pre_close"]] = self.df[["open", "close", "pre_close"]].apply(pd.to_numeric, errors="coerce").round(3)
 
     def _execute_buy(self, buy_price, buy_size):
         comm = buy_price * buy_size * self.buy_comm_rate
         buy_cost = buy_price * buy_size
-        if buy_size <= 0 or self.cash < buy_cost + comm:
-            return "", 0
+        if self.cash < buy_cost + comm:
+            return "现金不足", 0
         hold_cost = buy_cost + comm
         self.cash -= hold_cost
         self.buy_price_recent = buy_price
@@ -80,25 +80,25 @@ class Cerebro:
     def run(self) -> Tuple[pd.DataFrame, np.array]:
         self._prepare_data()
         for row_tuple in self.df.itertuples():
-            action, comm, pnl = ("", 0, 0)
-            open_price = row_tuple.hfq_open
-            close_price = row_tuple.hfq_close
+            action, comm, pnl = ("", 0, None)
+            open_price = row_tuple.open
+            close_price = row_tuple.close
             date = row_tuple.date
             if row_tuple.buy and self.hold_position == 0:
-                used_buy_price = float(str(row_tuple.hfq_pre_close))
+                used_buy_price = float(str(row_tuple.pre_close))
                 buy_size = int((self.cash * 0.98) / (used_buy_price * 100)) * 100
                 action, comm = self._execute_buy(open_price, buy_size)
-                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
+                self._record_daily_list(date, action, open_price, comm, pnl)
             elif row_tuple.sell and self.hold_position > 0:
                 action, comm, pnl = self._execute_sell(open_price)
-                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
+                self._record_daily_list(date, action, open_price, comm, pnl)
                 self.hold_position = 0
             # print(row_tuple.Index == len(self.df) - 1, (self.hold_position > 0), row_tuple.buy, (action == "Buy"))
             if (row_tuple.Index == len(self.df) - 1) and (self.hold_position > 0) and (action != "buy"):
-                close_last = float(str(row_tuple.hfq_close))
+                close_last = float(str(close_price))
                 pnl = (close_last - self.buy_price_recent) * self.hold_position - self.buy_price_recent * self.hold_position * self.buy_comm_rate
                 action = "final_hold"
-                self._record_daily_list(row_tuple.date, action, open_price, comm, pnl)
+                self._record_daily_list(date, action, close_price, comm, pnl)
             total_value = self.cash + self.hold_position * float(str(close_price))
             self.values.append([date, total_value])
         trades_df = pd.DataFrame(self.trades)

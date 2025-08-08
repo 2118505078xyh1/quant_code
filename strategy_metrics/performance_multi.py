@@ -113,7 +113,6 @@ def calc_trade_stats(pnls, strategy_daily, num_years):
     average_profit = profits.mean() if profits.size > 0 else 0
     average_loss = losses.mean() if losses.size > 0 else 0
     pl_ratio = abs(average_profit / average_loss) if average_loss != 0 else 0
-
     tot_trades = pnls[~np.isnan(pnls)].size
     win_ratio = profits.size / tot_trades if tot_trades > 0 else 0
     daily_win_ratio = (strategy_daily > 0).mean()

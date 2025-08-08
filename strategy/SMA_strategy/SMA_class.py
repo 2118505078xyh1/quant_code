@@ -1,3 +1,4 @@
+# version2.0
 import pandas as pd
 import numpy as np
 import time
@@ -91,7 +92,7 @@ class SimpleMAStrategy2:
 class SimpleMAStrategy3:
     def __init__(self, df: pd.DataFrame, params: dict[str, int]):
         """策略类的构造函数。"""
-        need_columns = {"date", "hfq_open", "hfq_close"}
+        need_columns = {"date", "hfq_open", "hfq_close", "open", "close"}
         if not need_columns.issubset(df.columns):
             missing = need_columns - set(df.columns)
             raise ValueError(f"输入数据缺少必需的列: {missing}")
@@ -105,11 +106,11 @@ class SimpleMAStrategy3:
         ma_period = self.ma_params.get("period", "NAN")  # 默认值为NAN
         ma_col_name = f"ma{ma_period}"
         # 1. 准备用于计算的数据
-        # self.df["pre_close"] = self.df["close"].shift(1)
-        self.df["hfq_pre_close"] = self.df["hfq_close"].shift(1)
+        self.df["pre_close"] = self.df["close"].shift(1)
+        # self.df["hfq_pre_close"] = self.df["hfq_close"].shift(1)
         # 2. 计算技术指标 (Moving Average)
-        signal_by_col = "hfq_pre_close"
-        # signal_by_col = "pre_close"
+        # signal_by_col = "hfq_pre_close"
+        signal_by_col = "pre_close"
         self.df[ma_col_name] = self.df[signal_by_col].rolling(window=ma_period).mean()
         self.df.dropna(subset=[ma_col_name], inplace=True)
         if self.df.empty:
@@ -148,18 +149,18 @@ if __name__ == "__main__":
     from strategy_report import plot_performance, generate_html_report, get_his_list
 
     t0 = time.time()
-    code = "601898"
+    code = "000009"
     df = get_data_from_db(code)[code]
     strategy_params = {"period": 20}
-    strategy_name = f"SMA(params={strategy_params.get('period', 'NAN')})@{code}"
+
     strategy = SimpleMAStrategy3(df, strategy_params)
     df = strategy.generate_signal()
     t1 = time.time()
     print(f"生成信号用时: {(t1-t0):.5f}s")
 
     cerebro = Cerebro()
-    start_date = "2015-01-01"
-    end_date = "2030-01-01"
+    start_date = "2000-02-03"
+    end_date = "2026-07-25"
     cerebro.add_data(df=df, start_date=start_date, end_date=end_date)
     initial_cash = 1000000
     commission_rate = 0.0003
@@ -167,25 +168,28 @@ if __name__ == "__main__":
     value_df, trade_df = cerebro.run()
     t2 = time.time()
     print(f"回测用时: {(t2-t1):.5f}s")
-
     # 拓展功能
+    bench_df = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), ["date", "close", "open"]].set_index("date")
+    bench_values = bench_df["close"].to_numpy() / bench_df["open"].iloc[0]
     trade_df["code"] = code
+    value_df = value_df.reindex(bench_df.index, method="bfill")
     dates = value_df.index.to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
-    base_price = df.loc[df["date"] >= start_date, "hfq_open"].iloc[0]
-    bench_values = df.loc[(df["date"] >= start_date) & (df["date"] <= end_date), "hfq_close"].to_numpy() / base_price
-    mask = trade_df["action"].isin(["sell", "final_hold"])
-    pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
+    pnls = trade_df["pnl"].to_numpy()  # series直接操作 转成 ndarray
+    strategy_name = f"SMA(params={strategy_params.get('period', 'NAN')})@{code}"
     results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
     results_str = format_metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")
-    print(results_str, results_dict)
+    # print(results_dict)
+    print(results_str)
+    # print(value_df)
+    # print(df)
 
     is_csv = True
     is_html = True
-    is_draw = True
+    is_draw = False
     path_list = []
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
@@ -198,13 +202,14 @@ if __name__ == "__main__":
         html_path = Path(__file__).parent / f"{strategy_name}.html"
         generate_html_report(his_series, html_path, strategy_name, results_dict)
         path_list.append(html_path)
+    t4 = time.time()
+    print(f"生成html,csv用时: {(t4-t3):.5f}s")
+    print(f"回测总用时: {(t4-t0):.5f}s")
     if is_draw:
         plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
         plot_performance(dates, strategy_values, bench_values, plot_path, strategy_name)
         path_list.append(plot_path)
-    t4 = time.time()
-    print(f"生成html,csv用时: {(t4-t3):.5f}s")
-    print(f"回测总用时: {(t4-t0):.5f}s")
+
     # time.sleep(5)
     # for _ in path_list:
     #     if _.exists() and _.is_file():

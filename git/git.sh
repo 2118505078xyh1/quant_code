@@ -21,7 +21,7 @@ git add stock_gain
 git add ui
 
 git add .
-git commit -m "✨ 更新项目代码（不包含忽略文件）2025/7/30"
+git commit -m "✨ 更新项目代码（不包含忽略文件）2025/8/8"
 git push origin main
 
 """

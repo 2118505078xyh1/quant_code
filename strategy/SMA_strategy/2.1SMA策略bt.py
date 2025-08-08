@@ -89,7 +89,7 @@ class MyStrategy(bt.Strategy):
                 # print(self.datas[0].datetime.date(0), log2)
                 self.num_position = 0
         elif order.status in [order.Canceled, order.Margin, order.Rejected]:
-            self.log("交易失败")
+            self.log(f"交易失败{order.status}")
         self.order = None
 
     def notify_trade(self, trade):
@@ -222,9 +222,9 @@ if __name__ == "__main__":
     file_path = __file__
     file_dir = os.path.dirname(file_path)
     print_path = file_dir + "/2.1SMAlogbt.txt"
-    start_date = datetime.datetime(2015, 8, 12)
-    end_date = datetime.datetime(2025, 6, 13)
-    period = 5  # 5,10,20,/30,50,60,/100,120,200
+    start_date = datetime.datetime(2021, 1, 1)
+    end_date = datetime.datetime(2029, 7, 25)
+    period = 20  # 5,10,20,/30,50,60,/100,120,200
     start_cash = 1000000
     commission = 0.0003
     do_print = True
@@ -240,13 +240,9 @@ if __name__ == "__main__":
     database_path = stocks_database_path
     con = duckdb.connect(f"{database_path}")  # 建议用 .duckdb 文件，方便持久化
     stocks_name1 = "stocks_data"
-    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '601898' ;").fetchdf()
+    df = con.execute(f"SELECT * FROM {stocks_name1} where code = '000009' ;").fetchdf()
     df = df.set_index("date").sort_index()
 
-    start_date = "2015-01-01"
-    end_date = "2030-01-01"
-    start_date = pd.to_datetime(start_date).date()
-    end_date = pd.to_datetime(end_date).date()
     pandasdata_args = {"dataname": df, "fromdate": start_date, "todate": end_date}
     data = bt.feeds.PandasData(**pandasdata_args)
     t1 = time.time()
