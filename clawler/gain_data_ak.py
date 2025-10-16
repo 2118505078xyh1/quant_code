@@ -3,7 +3,6 @@ import pandas as pd
 
 # 纳指,黄金,比特币,大A//石油,煤炭,白酒
 
-
 def index_to_txt(name_str, path):
     index_global = ak.index_global_hist_em(symbol=name_str)  # 1991
     index_global = index_global.iloc[:, :8]
@@ -24,7 +23,19 @@ def stock_zh_to_txt(str_stock):
     stock_zh_df = ak.stock_zh_a_hist(symbol=str_stock, period="daily", start_date="", end_date="20300101", adjust="qfq")
     stock_zh_df = stock_zh_df.iloc[:, :8]
     # stock_zh_df.columns = ['vamplitude ',]
-    stock_zh_df.rename(columns={"日期": "date", "股票代码": "code", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}, inplace=True)
+    stock_zh_df.rename(
+        columns={
+            "日期": "date",
+            "股票代码": "code",
+            "开盘": "open",
+            "收盘": "close",
+            "最高": "high",
+            "最低": "low",
+            "成交量": "volume",
+            "成交额": "amount",
+        },
+        inplace=True,
+    )
     stock_zh_df["date"] = pd.to_datetime(stock_zh_df["date"])
     stock_zh_df.set_index("date")
     stock_zh_df.to_csv(f"<data_root>/股票/{str_stock}.csv", index=False)

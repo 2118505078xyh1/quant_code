@@ -1,3 +1,4 @@
+# version2.0
 import pandas as pd
 import numpy as np
 import time
@@ -143,8 +144,7 @@ if __name__ == "__main__":
     sys.path.append(str(project_code))
     from get_data import get_data_from_db
     from strategy_engine import Cerebro, Cerebro_pyd
-    from strategy_evaluation import format_metrics_as_string
-    from strategy_report import plot_performance, generate_html_report, get_his_list
+    from strategy_report import plot_performance, generate_html_report, get_his_list, metrics_as_string
     from strategy_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc, calculate_performance_metrics_multi
 
     t0 = time.time()
@@ -174,10 +174,11 @@ if __name__ == "__main__":
     value_df = value_df.reindex(bench_df.index, method="bfill")
     dates = value_df.index.to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
+    hold_values = value_df["hold_value"].to_numpy()
     mask = trade_df["action"].isin(["sell", "final_hold"])
     pnls = trade_df.loc[mask, "pnl"].to_numpy()  # series直接操作 转成 ndarray
-    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
-    results_str = format_metrics_as_string(results_dict)
+    results_dict = calculate_performance_metrics_multi(dates, hold_values, strategy_values, bench_values, pnls, initial_cash, strategy_name)
+    results_str = metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")
@@ -207,17 +208,24 @@ if __name__ == "__main__":
     print(f"生成html,csv用时: {(t4-t3):.5f}s")
     print(f"回测总用时: {(t4-t0):.5f}s")
 
-# Strategy: DMA(2,23) | Code: 601898
-# Period: 2008-03-12 ~ 2025-07-25 (16.72 years)
-# -----------------------------------------------------------------------------------------------
-# Start Value: 1,000,000.00 | End Value: 1,914,707.08
-# -----------------------------------------------------------------------------------------------
-# Returns              |        Strategy |       Benchmark |      Difference
-# Total Return         |          91.47% |         -24.34% |         115.81%
-# CAGR                 |           3.96% |          -1.65% |           5.62%
-# -----------------------------------------------------------------------------------------------
-# Risk & Trade Metrics:
-# Max Drawdown:  -37.15%        Sharpe Ratio:  0.16           Calmar Ratio:  0.11
+# ============================== 回测结果及分析 ==============================
+# Strategy: DMA(params=(2, 23))@601898
+# Period: 2008-02-01 ~ 2025-08-08 (17.52 years)
+# Start Value: 1,000,000.00 | End Value: 1,651,168.93
+# ----------------------------------------------------------------------
+# Returns:        |       Strategy |      Benchmark |         Excess
+# Total Return    |         65.12% |        -48.58% |        113.70% |
+# CAGR            |          2.90% |         -3.73% |          6.63% |
+# ----------------------------------------------------------------------
+# Risk Metrics:
+# Volatility      |         27.79% |         40.10% |         28.41% |
+# Max Drawdown    |        -45.30% |        -84.89% |        -78.54% |
+# Calmar Ratio    |           0.06 |          -0.04 |           0.08 |
+# Sharpe Ratio    |           0.14 |           0.04 |           0.08 |
+# Sortino:   0.21 |Alpha:     0.03 |Beta:      0.49 |
+# ----------------------------------------------------------------------
 # Trading Statistics:
-# Win Rate:      30.06%         Trade Frequency:9.75           P/L Ratio:     2.77
-# Total Trades:  163
+# Total Trades:   162 |Profit Trades:        48 |Loss Trades:    114 |
+# Win Rate:    29.63% |Daily Win Rate:   23.82% |
+# P/L Ratio:     2.66 |Trade Freq(/year):  9.25 |
+# ======================================================================

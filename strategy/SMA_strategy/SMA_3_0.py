@@ -1,5 +1,5 @@
 # version3.0
-from typing import Tuple
+from typing import Tuple, Dict, List
 import pandas as pd
 import numpy as np
 import duckdb
@@ -16,10 +16,11 @@ from path_all import stocks_database_path
 Trade = namedtuple("Trade", ["date", "code", "action", "price", "size", "commission", "pnl"])
 
 
+# ========== 回测引擎 ==========
 class Engine:
     def __init__(self, record_trades: bool = True):
-        self.trades = []  # 记录每次交易
-        self.current_hold = {}  # 当前持仓字典 code -> [buy_price, size, buy_commission]
+        self.trades: List[Trade] = []  # 记录每次交易
+        self.current_hold: Dict[str, List[float]] = {}  # 当前持仓字典 code -> [buy_price, size, buy_commission]
         self.record_trades = record_trades  # 开关
 
     def _record_trade(self, *args):
@@ -28,17 +29,12 @@ class Engine:
             # print(*args)
             self.trades.append(Trade(*args))
 
-    def _calc_daily_value(self, di: int) -> float:
-        """计算每日净值"""
-        value = self.cash
-        for code in self.current_hold.keys():
-            close_price = self.close_pivot_fill[di, self.code_index[code]]
-            hold_size = self.current_hold[code][1]
-            value += close_price * hold_size
-        # print(di, value)
-        return value
+    def _calc_daily_value(self, di: int) -> Tuple[float, float]:
+        """计算每日总资产"""
+        hold_value = sum(self.close_pivot_fill[di, self.code_index[code]] * hold_size for code, (_, hold_size, _) in self.current_hold.items())
+        return hold_value, self.cash + hold_value
 
-    def add_cash_comm(self, cash: int, buy_comm: float, sell_comm: float, freq: int = 20):
+    def add_cash_comm(self, cash: int, buy_comm: float, sell_comm: float, freq: int = 1):
         """初始化资金cash,手续费commission和调仓频率frequency"""
         self.init_cash = cash
         self.cash = cash
@@ -50,110 +46,156 @@ class Engine:
         """初始化"""
 
     def add_dbpath_period(self, db_path: str, start_date: str, end_date: str, params: dict):
-        """加载并预处理数据库数据"""
+        """加载数据库数据并做基础预处理"""
         self.start_date = start_date
         self.end_date = end_date
+        self.params = params
+        self.code_list = params.get("code_list", [])
         with duckdb.connect(db_path, read_only=True) as conn:
+            codes_str = ",".join(f"'{code}'" for code in self.code_list)  # code_list 是你要过滤的代码列表
             query = f"""
-                SELECT code,date,close,open FROM stocks_data_all
-                WHERE date <= DATE'{end_date}'
+                SELECT * FROM stocks_data_all
+                WHERE date <= DATE'{self.end_date}'
+                AND code IN ({codes_str})
                 ORDER BY code, date
             """
-            df = conn.execute(query).fetchdf().dropna(subset=[f"close"])
+            df = conn.execute(query).fetchdf().dropna(subset=["open", "close"])
         df["pre_close"] = df.groupby("code")["close"].shift(1)
         # 计算均线
-        ma_window = params.get("ma_period")
-        if not ma_window:
-            raise ValueError("必须提供 ma_period ")
-        df[f"MA{ma_window}"] = df.groupby("code")["pre_close"].transform(lambda x: x.rolling(ma_window).mean())
-        df = df.dropna(subset=[f"MA{ma_window}"])
+        ma = self.params.get("ma_period", None)
+        if ma:
+            df[f"MA{ma}"] = df.groupby("code")["pre_close"].transform(lambda x: x.rolling(ma).mean())
         # 只保留回测区间的数据
-        df = df.loc[df["date"] >= f"{self.start_date}"]
-        df["date"] = pd.to_datetime(df["date"])
+        self.big_df = df.loc[df["date"] >= self.start_date].copy()
+        self.big_df["date"] = pd.to_datetime(self.big_df["date"])
+
+    def _prepare_matrices(self):
+        """根据DataFrame准备索引、pivot矩阵和分组缓存"""
         # 日期/代码索引
-        self.dates = sorted(df["date"].unique())
-        self.codes = sorted(df["code"].unique())
+        self.dates = sorted(self.big_df["date"].unique())
+        self.codes = sorted(self.big_df["code"].unique())
         self.code_index = {c: i for i, c in enumerate(self.codes)}
         # pivot → numpy 矩阵
-        self.close_pivot_fill = df.pivot(index="date", columns="code", values="close").sort_index().ffill().to_numpy(dtype=np.float32)
-        self.open_pivot = df.pivot(index="date", columns="code", values="open").sort_index().to_numpy(dtype=np.float32)
-        self.pre_close_pivot = df.pivot(index="date", columns="code", values="pre_close").sort_index().to_numpy(dtype=np.float32)
+        self.open_pivot = self.big_df.pivot(index="date", columns="code", values="open").sort_index().to_numpy(dtype=np.float32)
+        self.close_pivot_fill = self.big_df.pivot(index="date", columns="code", values="close").sort_index().ffill().to_numpy(dtype=np.float32)
+        self.pre_close_pivot = self.big_df.pivot(index="date", columns="code", values="pre_close").sort_index().to_numpy(dtype=np.float32)
         # 按日期分组，供因子打分使用
-        self.date_groups = {d: subdf for d, subdf in df.groupby("date")}
+        self.date_groups = {d: subdf for d, subdf in self.big_df.groupby("date")}
         # 股票代码列表及其他透视表
-        self.code_list = params.get("code_list", "NAN")
-        self.close_pivot = df.pivot(index="date", columns="code", values="close").sort_index().to_numpy(dtype=np.float32)
-        self.ma_pivot = df.pivot(index="date", columns="code", values=f"MA{ma_window}").sort_index().to_numpy(dtype=np.float32)
+        ma = self.params.get("ma_period", None)
+        self.ma_pivot = self.big_df.pivot(index="date", columns="code", values=f"MA{ma}").sort_index().to_numpy(dtype=np.float32)
+        # 生成信号矩阵，大于0买入，小于0卖出，np.nan/0=无信号
+        self.signal_pivot = self.pre_close_pivot - self.ma_pivot
+        self.signal_pivot[np.isnan(self.pre_close_pivot) | np.isnan(self.ma_pivot)] = np.nan
 
     def _rebalance(self, date, di):
         """均线策略调仓：收盘价 > 均线则买入，收盘价 < 均线则卖出"""
-        hold_record = {}
+        held_codes = set(self.current_hold.keys())
+        buy_candidates, sell_candidates = [], []
         for code in self.code_list:
             ci = self.code_index[code]
-            yesterday_close = self.pre_close_pivot[di, ci]
-            yesterday_ma = self.ma_pivot[di, ci]
+            signal = self.signal_pivot[di, ci]
             today_open = self.open_pivot[di, ci]
-            if np.isnan(yesterday_close) or np.isnan(yesterday_ma) or np.isnan(today_open):
-                if code in self.current_hold.keys():
-                    hold_record[code] = self.current_hold[code]
+            if np.isnan(signal) or np.isnan(today_open):
                 continue
-            # 卖出条件：收盘 < 均线
-            if code in self.current_hold.keys():
-                if yesterday_close < yesterday_ma:
-                    sell_price = today_open
-                    size = self.current_hold[code][1]
-                    sell_commission = sell_price * self.sell_comm_rate * size
-                    sell_value = sell_price * size - sell_commission
-                    buy_price = self.current_hold[code][0]
-                    pnl = sell_value - buy_price * size * (1 + self.buy_comm_rate)
-                    self.cash += sell_value
-                    self._record_trade(date, code, "sell", sell_price, size, sell_commission, pnl)
-                else:
-                    hold_record[code] = self.current_hold[code]
-            else:  # 买入条件：收盘 > 均线
-                if yesterday_close > yesterday_ma:
-                    size = int((self.cash * 0.98) / (yesterday_close * 100)) * 100
-                    buy_price = today_open
-                    buy_commission = buy_price * size * self.buy_comm_rate
-                    buy_cost = buy_price * size + buy_commission
-                    if self.cash >= buy_cost:
-                        self.cash -= buy_cost
-                        hold_record[code] = [buy_price, size, buy_commission]
-                        self._record_trade(date, code, "buy", buy_price, size, buy_commission, None)
-                    else:
-                        self._record_trade(date, code, "insufficient cash", 0, 0, 0, None)
-        self.current_hold = hold_record
+            if code in held_codes:
+                if signal < 0:
+                    sell_candidates.append(code)
+            else:
+                if signal > 0:
+                    buy_candidates.append(code)
+        for code in sell_candidates:
+            ci = self.code_index[code]
+            sell_price = self.open_pivot[di, ci]
+            buy_price, size, _ = self.current_hold.pop(code)  # 卖出时从持仓删除
+            sell_commission = sell_price * self.sell_comm_rate * size
+            sell_value = sell_price * size - sell_commission
+            pnl = sell_value - buy_price * size * (1 + self.buy_comm_rate)
+            self.cash += sell_value
+            self._record_trade(date, code, "sell", sell_price, size, sell_commission, pnl)
+        # 买入动态分配资金
+        n = len(buy_candidates)
+        for i, code in enumerate(buy_candidates):
+            part_cash = self.cash / (n - i)
+            ci = self.code_index[code]
+            buy_price = self.open_pivot[di, ci]
+            yesterday_close = self.pre_close_pivot[di, ci]
+            size = int((part_cash * 0.98) / (yesterday_close * 100)) * 100
+            if size == 0:
+                self._record_trade(date, code, "insufficient cash", 0, 0, 0, None)
+                continue
+            buy_commission = buy_price * size * self.buy_comm_rate
+            buy_cost = buy_price * size + buy_commission
+            if self.cash >= buy_cost:
+                self.cash -= buy_cost
+                self.current_hold[code] = [buy_price, size, buy_commission]
+                self._record_trade(date, code, "buy", buy_price, size, buy_commission, None)
+            else:
+                self._record_trade(date, code, "insufficient cash", 0, 0, 0, None)
+
+    # def _rebalance(self, date, di):
+    #     """均线策略调仓：收盘价 > 均线则买入，收盘价 < 均线则卖出"""
+    #     for code in self.code_list:
+    #         ci = self.code_index[code]
+    #         yesterday_close = self.pre_close_pivot[di, ci]
+    #         signal = self.signal_pivot[di, ci]
+    #         if np.isnan(signal) or np.isnan(yesterday_close):
+    #             continue
+    #         if code in self.current_hold.keys():
+    #             # 卖出条件：收盘 < 均线
+    #             if signal < 0:
+    #                 sell_price = self.open_pivot[di, ci]
+    #                 buy_price, size, _ = self.current_hold.pop(code)
+    #                 sell_commission = sell_price * self.sell_comm_rate * size
+    #                 sell_value = sell_price * size - sell_commission
+    #                 pnl = sell_value - buy_price * size * (1 + self.buy_comm_rate)
+    #                 self.cash += sell_value
+    #                 self._record_trade(date, code, "sell", sell_price, size, sell_commission, pnl)
+    #         else:
+    #             # 买入条件：收盘 > 均线
+    #             if signal > 0:
+    #                 size = int((self.cash * 0.98) / (yesterday_close * 100)) * 100
+    #                 buy_price = self.open_pivot[di, ci]
+    #                 buy_commission = buy_price * size * self.buy_comm_rate
+    #                 buy_cost = buy_price * size + buy_commission
+    #                 if self.cash >= buy_cost:
+    #                     self.cash -= buy_cost
+    #                     self.current_hold[code] = [buy_price, size, buy_commission]
+    #                     self._record_trade(date, code, "buy", buy_price, size, buy_commission, None)
+    #                 else:
+    #                     self._record_trade(date, code, "insufficient cash", 0, 0, 0, None)
 
     def run(self) -> Tuple[pd.DataFrame, pd.DataFrame]:
         """运行回测"""
+        self._prepare_matrices()
         value_list = []
-        if self.dates is None:
-            raise ValueError("日期列表为None")
         for di, date in enumerate(self.dates):
-            self._rebalance(date, di)
+            if (di % self.frequency) == 0:  # 每隔self.frequency天调仓
+                self._rebalance(date, di)
             value_list.append(self._calc_daily_value(di))
-        # 最后一天记录
         if self.record_trades:
-            last_date = self.dates[-1]
+            last_date = self.dates[-1]  # 最后一天记录
             for code, (buy_price, size, buy_commission) in self.current_hold.items():
                 close_price = self.close_pivot_fill[-1, self.code_index[code]]
                 sell_value = close_price * size
                 pnl = sell_value - buy_price * size - buy_commission
                 self._record_trade(last_date, code, "final_hold", close_price, size, 0, pnl)
-        # 生成策略净值序列与交易记录
-        return pd.DataFrame({"strategy_value": value_list}, index=self.dates) / self.init_cash, pd.DataFrame(self.trades)
+        return pd.DataFrame(value_list, columns=["hold_value", "strategy_value"], index=self.dates) / self.init_cash, pd.DataFrame(self.trades)
 
 
 if __name__ == "__main__":
     start_date = "2000-02-03"
     end_date = "2028-05-25"
     initial_cash = 1000000
-
+    buy_comm = 0.0003
+    sell_comm = 0.0003
+    freq = 1
+    code = "000009"
+    params = {"ma_period": 20, "code_list": [code]}
+    print(f"买入手续费率{buy_comm},卖出手续费率{sell_comm},调仓频率{freq},持仓股票{params['code_list']}")
     t0 = time.time()
     cerebro = Engine()
     cerebro.add_cash_comm(cash=initial_cash, buy_comm=0.0003, sell_comm=0.0003)
-    code = "000009"
-    params = {"ma_period": 20, "code_list": [code]}
     cerebro.add_dbpath_period(db_path=str(stocks_database_path), start_date=start_date, end_date=end_date, params=params)
     t1 = time.time()
     print(f"数据加载预处理完成,用时{t1-t0:.2f}s")
@@ -192,22 +234,17 @@ if __name__ == "__main__":
     # plt.tight_layout()
     # plt.show()
     dates = value_df.index.to_numpy()
+    hold_values = value_df["hold_value"].to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
     bench_values = value_df["bench_value"].to_numpy()
     pnls = trade_df["pnl"].to_numpy()
     # 拓展功能
-    from strategy_evaluation import format_metrics_as_string
-    from strategy_report import plot_performance, generate_html_report, get_his_list
-    from strategy_metrics import (
-        calculate_performance_metrics,
-        calculate_performance_metrics_pyc,
-        calculate_performance_metrics_cupy,
-        calculate_performance_metrics_multi,
-    )
+    from strategy_report import plot_performance, generate_html_report, get_his_list, metrics_as_string
+    from strategy_metrics import calculate_performance_metrics, calculate_performance_metrics_pyc, calculate_performance_metrics_multi
 
     strategy_name = f"SMA3.0(params={params.get('ma_period', 'NAN')})@{code}"
-    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
-    results_str = format_metrics_as_string(results_dict)
+    results_dict = calculate_performance_metrics_multi(dates, hold_values, strategy_values, bench_values, pnls, initial_cash, strategy_name)
+    results_str = metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")

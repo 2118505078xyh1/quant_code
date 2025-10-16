@@ -98,7 +98,9 @@ def stock_history_data_sina(code: str = "603843", start_date: str = "19900101", 
     data_df = data_df.rename(columns={"amount": "value"})
     data_df.set_index("date", inplace=True)
     # -------- 获取流通股本 --------
-    zh_sina_a_stock_outstanding_share_url = "https://stock.finance.sina.com.cn/stock/api/jsonp.php/" "var%20KKE_ShareAmount_{}=/StockService.getAmountBySymbol?_=20&symbol={}"
+    zh_sina_a_stock_outstanding_share_url = (
+        "https://stock.finance.sina.com.cn/stock/api/jsonp.php/" "var%20KKE_ShareAmount_{}=/StockService.getAmountBySymbol?_=20&symbol={}"
+    )
     res = requests.get(zh_sina_a_stock_outstanding_share_url.format(symbol, symbol))
     r_str = codecs.decode(res.text, "unicode_escape")
     start = r_str.find("[")
@@ -175,7 +177,25 @@ def stock_data_sina_needed(code, n: int = -1):
     c.loc[c["p"] > 0.1, "value"] = c["v"]
     c["outstanding_shares"] = c["outstanding_share"]
     c["outstanding_market"] = c["close"] * c["outstanding_shares"]
-    c = c[["date", "code", "open", "close", "high", "low", "hfq_open", "hfq_close", "hfq_high", "hfq_low", "volume", "value", "turnover", "outstanding_shares", "outstanding_market"]]  # 15列
+    c = c[
+        [
+            "date",
+            "code",
+            "open",
+            "close",
+            "high",
+            "low",
+            "hfq_open",
+            "hfq_close",
+            "hfq_high",
+            "hfq_low",
+            "volume",
+            "value",
+            "turnover",
+            "outstanding_shares",
+            "outstanding_market",
+        ]
+    ]  # 15列
     time.sleep(random.uniform(0.1, 1))  # 防止被封ip
     return c
 

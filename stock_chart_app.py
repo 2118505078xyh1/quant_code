@@ -8,7 +8,20 @@ import numpy as np
 import pyqtgraph as pg
 from pyqtgraph import FillBetweenItem
 from pyqtgraph.Qt import QtWidgets, QtCore, QtGui
-from pyqtgraph.Qt.QtWidgets import QDockWidget, QCheckBox, QVBoxLayout, QWidget, QPushButton, QSpinBox, QHBoxLayout, QLabel, QGroupBox, QDoubleSpinBox, QTabWidget, QColorDialog
+from pyqtgraph.Qt.QtWidgets import (
+    QDockWidget,
+    QCheckBox,
+    QVBoxLayout,
+    QWidget,
+    QPushButton,
+    QSpinBox,
+    QHBoxLayout,
+    QLabel,
+    QGroupBox,
+    QDoubleSpinBox,
+    QTabWidget,
+    QColorDialog,
+)
 
 import technical_indicators as ti
 
@@ -195,11 +208,15 @@ class StockChartWindow(QtWidgets.QMainWindow):
 
         self.plots["main"].addItem(CandlestickItem(self.df[["x", "Open", "High", "Low", "Close"]].values))
         for idx in self.buy_idx:
-            buy_item = pg.TextItem(html="<div style='background-color:rgba(255,0,255,180); color:white; border-radius:3px; padding:2px;'>B</div>", anchor=(0.5, 1))
+            buy_item = pg.TextItem(
+                html="<div style='background-color:rgba(255,0,255,180); color:white; border-radius:3px; padding:2px;'>B</div>", anchor=(0.5, 1)
+            )
             buy_item.setPos(self.df.loc[idx, "x"], self.df.loc[idx, "Low"] * 0.99)
             self.plots["main"].addItem(buy_item)
         for idx in self.sell_idx:
-            sell_item = pg.TextItem(html="<div style='background-color:rgba(0,255,255,180); color:black; border-radius:3px; padding:2px;'>S</div>", anchor=(0.5, 0))
+            sell_item = pg.TextItem(
+                html="<div style='background-color:rgba(0,255,255,180); color:black; border-radius:3px; padding:2px;'>S</div>", anchor=(0.5, 0)
+            )
             sell_item.setPos(self.df.loc[idx, "x"], self.df.loc[idx, "High"] * 1.01)
             self.plots["main"].addItem(sell_item)
         if self.plot_visibility.get("SMA均线", False):
@@ -213,8 +230,12 @@ class StockChartWindow(QtWidgets.QMainWindow):
                 self.plot_items["SMA均线"].append(item)
                 self.legend.addItem(item, name=f"SMA({period})")
         if self.plot_visibility.get("布林带(Boll)", False):
-            boll_upper = self.plots["main"].plot(self.df["x"], self.df["boll_upper"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine))
-            boll_lower = self.plots["main"].plot(self.df["x"], self.df["boll_lower"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine))
+            boll_upper = self.plots["main"].plot(
+                self.df["x"], self.df["boll_upper"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine)
+            )
+            boll_lower = self.plots["main"].plot(
+                self.df["x"], self.df["boll_lower"], pen=pg.mkPen("#9467bd", width=1, style=QtCore.Qt.PenStyle.DashLine)
+            )
             boll_mid = self.plots["main"].plot(self.df["x"], self.df["boll_mid"], pen=pg.mkPen("gray", width=1))
             boll_fill = FillBetweenItem(boll_upper, boll_lower, brush=pg.mkBrush(148, 103, 189, 40))
             self.plots["main"].addItem(boll_fill)
@@ -223,9 +244,15 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.legend.addItem(boll_mid, name="Mid")
             self.legend.addItem(boll_lower, name="Low")
         if self.plot_visibility.get("唐奇安通道", False):
-            don_upper = self.plots["main"].plot(self.df["x"], self.df["donchian_upper"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine))
-            don_mid = self.plots["main"].plot(self.df["x"], self.df["donchian_mid"], pen=pg.mkPen("#d62728", width=1, style=QtCore.Qt.PenStyle.DotLine))
-            don_lower = self.plots["main"].plot(self.df["x"], self.df["donchian_lower"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine))
+            don_upper = self.plots["main"].plot(
+                self.df["x"], self.df["donchian_upper"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine)
+            )
+            don_mid = self.plots["main"].plot(
+                self.df["x"], self.df["donchian_mid"], pen=pg.mkPen("#d62728", width=1, style=QtCore.Qt.PenStyle.DotLine)
+            )
+            don_lower = self.plots["main"].plot(
+                self.df["x"], self.df["donchian_lower"], pen=pg.mkPen("#2ca02c", width=1.2, style=QtCore.Qt.PenStyle.DotLine)
+            )
             don_fill = FillBetweenItem(don_upper, don_lower, brush=pg.mkBrush(44, 160, 44, 40))
             self.plots["main"].addItem(don_fill)
             self.plot_items["唐奇安通道"] = [don_upper, don_mid, don_lower, don_fill]
@@ -249,9 +276,18 @@ class StockChartWindow(QtWidgets.QMainWindow):
                 if not keys:
                     continue
                 if name == "成交量":
-                    self.plots[name].addItem(pg.BarGraphItem(x=self.df["x"], height=self.df["Volume"], width=0.8, brushes=["r" if c >= o else "g" for c, o in zip(self.df["Close"], self.df["Open"])]))
+                    self.plots[name].addItem(
+                        pg.BarGraphItem(
+                            x=self.df["x"],
+                            height=self.df["Volume"],
+                            width=0.8,
+                            brushes=["r" if c >= o else "g" for c, o in zip(self.df["Close"], self.df["Open"])],
+                        )
+                    )
                 elif name == "MACD":
-                    self.plots[name].addItem(pg.BarGraphItem(x=self.df["x"], height=self.df["hist"], width=0.8, brushes=["r" if h > 0 else "g" for h in self.df["hist"]]))
+                    self.plots[name].addItem(
+                        pg.BarGraphItem(x=self.df["x"], height=self.df["hist"], width=0.8, brushes=["r" if h > 0 else "g" for h in self.df["hist"]])
+                    )
                     self.plots[name].plot(self.df["x"], self.df["macd"], pen="m")
                     self.plots[name].plot(self.df["x"], self.df["signal"], pen="b")
                 elif name == "RSI":

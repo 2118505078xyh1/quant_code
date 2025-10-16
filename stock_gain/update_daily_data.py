@@ -29,7 +29,10 @@ def fetch_single_stock(code, start_date, end_date):
             stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date=start_date, end_date=end_date, adjust="qfq")
             time.sleep(random.uniform(0.05, 0.1))  # 保持礼貌的请求间隔
             if not stock_df.empty:
-                stock_df.rename(columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}, inplace=True)
+                stock_df.rename(
+                    columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"},
+                    inplace=True,
+                )
                 stock_df["code"] = code
                 required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
                 return stock_df[[col for col in required_cols if col in stock_df.columns]]
@@ -164,7 +167,9 @@ def atomic_write_to_db(recent_df, data_root, temp_update_root):
         combined_df.sort_values(by=["code", "date"], inplace=True)
         combined_df.drop_duplicates(subset=["code", "date"], keep="last", inplace=True)
 
-        combined_df.to_parquet(temp_update_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore")
+        combined_df.to_parquet(
+            temp_update_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
+        )
 
     print("开始用新分区替换旧分区...")
     for year, month in tqdm(unique_partitions, desc="原子替换分区"):
@@ -221,7 +226,11 @@ def update_main_sync():
         part_file_path = os.path.join(TEMP_DOWNLOAD_PARTS_DIR, f"download_part_{i}.parquet")
         if os.path.exists(part_file_path):
             continue
-        part_data = [df for code in tqdm(part_codes, desc=f"下载分块 {i+1}", leave=False) if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None]
+        part_data = [
+            df
+            for code in tqdm(part_codes, desc=f"下载分块 {i+1}", leave=False)
+            if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None
+        ]
         if part_data:
             pd.concat(part_data, ignore_index=True).to_parquet(part_file_path)
 
@@ -236,7 +245,9 @@ def update_main_sync():
 
     if failed_codes:
         print(f"发现 {len(failed_codes)} 只失败的股票，开始补救...")
-        failed_data = [df for code in tqdm(failed_codes, desc="补救下载") if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None]
+        failed_data = [
+            df for code in tqdm(failed_codes, desc="补救下载") if (df := fetch_single_stock(code, start_date_str, end_date_str)) is not None
+        ]
         if failed_data:
             pd.concat(failed_data).to_parquet(os.path.join(TEMP_DOWNLOAD_PARTS_DIR, "failed_fix_part.parquet"))
 

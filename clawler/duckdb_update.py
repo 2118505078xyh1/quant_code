@@ -124,6 +124,9 @@ con.execute(
     );
 """
 )  # 去重
+df = con.execute(f"SELECT DISTINCT report_code FROM {table_name2} WHERE report_date= DATE '2025-03-31';").fetch_df()
+a = df["report_code"].to_numpy()
+print(df, len(a), len(list(set(a))))
 # query = "SELECT column_name, data_type FROM INFORMATION_SCHEMA.COLUMNS WHERE table_name = ?" # 参数占位符（? 或 :name）只能用来替代“值”(日期,数字,字符串)
 # df_info = con.execute(query, [stocks_name2]).fetchdf()
 # print(df_info)

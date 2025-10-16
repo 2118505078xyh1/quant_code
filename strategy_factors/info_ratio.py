@@ -13,22 +13,29 @@ from path_all import stocks_database_path as path
 # ========== 打分函数 (rank百分比法)==========
 def score_stock_rank(df: pd.DataFrame) -> pd.DataFrame:
     """使用分位数归一化(rank百分比)对因子打分"""
-    df_score = df[["code"]].copy()
+    
+    #pe,pb过滤
+    # quantile_pe75 = df.groupby('date')['PE'].transform(lambda x: x.quantile(0.75))
+    # quantile_pb55=df.groupby('date')['PB'].transform(lambda x: x.quantile(0.55))
+    # mask = (df['PE'].notna()) & (df['PE'] < quantile_pe75)&(df['PB'].notna()) & (df['PB'] < quantile_pb55)
+    # df = df[mask]
+
+    df_score = df[["code",'PE','PB',"ROE_TTM", "GPM", "DAR", "CFP","NP_YoY", ]].copy()
     # 基础过滤条件
-    filters = {
-        "PE": (df["PE"] >= 0),
-        "PB": df["PB"].notna(),
-        "ROE_TTM": (df["ROE_TTM"] >= 0.1),
-        "GPM": (df["GPM"] >= 0.2),
-        "NPM": (df["NPM"] >= 0.08),
-        "DAR": (df["DAR"] <= 0.8),
-        "NP_YoY": (df["NP_YoY"] >= -0.1),
-        "OCFPS": (df["OCFPS"] >= 0),
-        "EPS": (df["EPS"] >= 0),
-        "CFP": (df["CFP"] >= 0.5),
-    }
-    for col, cond in filters.items():
-        df_score[col] = df[col].where(cond)
+    # filters = {
+    #     "ROE_TTM": (df["ROE_TTM"].notna() ),
+    #     "GPM": (df["GPM"] >= 0.2),
+    #     "NPM": (df["NPM"] >= 0.08),
+    #     "DAR": (df["DAR"] <= 0.8),
+    #     "NP_YoY": (df["NP_YoY"] >= -0.1),
+    #     "OCFPS": (df["OCFPS"] >= 0),
+    #     "EPS": (df["EPS"] >= 0),
+    #     "CFP": (df["CFP"] >= 0.5),
+    # }
+    
+
+    # for col, cond in filters.items():
+    #     df_score[col] = df[col].where(cond)
     # PE -0.85, PB -0.96
     # ROE_TTM -0.89
     # GPM毛利率 # -0.73
@@ -39,26 +46,27 @@ def score_stock_rank(df: pd.DataFrame) -> pd.DataFrame:
     # EPS   每股收益
     # CFP   现金含量 = 每股经营现金流 / 每股收益 #+0.63
     # 删除缺失值行（确保核心指标都有值）
-    df_score = df_score.dropna(subset=["PE", "PB", "ROE_TTM", "GPM", "DAR", "CFP"])
+    df_score = df_score.dropna(subset=["PE", "PB", "ROE_TTM", "GPM", "DAR", "NP_YoY","CFP"])
     # 打分：正向因子（越大越好）
-    for col in ["NP_YoY", "CFP", "ROE_TTM", "GPM"]:
+    for col in ["PE", "PB", "ROE_TTM", "GPM","NP_YoY", "CFP",]:
         df_score[f"{col}_s"] = df_score[col].rank(pct=True).to_numpy(dtype=np.float32)
     # 打分：负向因子（越小越好）
-    for col in ["PE", "PB"]:
-        df_score[f"{col}_s"] = df_score[col].rank(pct=True, ascending=False).to_numpy(dtype=np.float32)
+    # for col in ["PE", "PB"]:
+    #     df_score[f"{col}_s"] = df_score[col].rank(pct=True, ascending=False).to_numpy(dtype=np.float32)
     # 综合得分（权重可调整）
-    df_score["score"] = (
-        df_score["NP_YoY_s"] * 0.2
-        + df_score["CFP_s"] * 0.2
-        + df_score["ROE_TTM_s"] * 0.2
-        + df_score["GPM_s"] * 0.2
-        + df_score["PE_s"] * 0.1
-        + df_score["PB_s"] * 0.1
-    )
-    df_score["score"] = df_score["PE_s"] * 0.1 + df_score["PB_s"] * 0.1
+    # df_score["score"] = (
+    #     df_score["NP_YoY_s"] * 0.2
+    #     + df_score["CFP_s"] * 0.2
+    #     + df_score["ROE_TTM_s"] * 0.2
+    #     + df_score["GPM_s"] * 0.2
+    #     + df_score["PE_s"] * 0.1
+    #     + df_score["PB_s"] * 0.1
+    # )
+    df_score["score"] = df_score["NP_YoY_s"] #PB <0.55 PE <0.75
     # df_score["score"] = df_score["CFP"].to_numpy(dtype=np.float32)
-    return df_score.sort_values(by=["score"]).reset_index(drop=True)
-
+    df_score=df_score.sort_values(by=["score"]).reset_index(drop=True)
+    print(df_score)
+    return df_score
 
 class EngineGroup:
     def __init__(self, n_groups: int = 3, freq: int = 20):
@@ -161,7 +169,6 @@ class EngineGroup:
             self._calc_daily_value(value_arr, i)
         # 返回 DataFrame，包含每组净值
         value_df = pd.DataFrame(value_arr, index=self.dates)
-        print(value_df)
         value_df.columns = [f"group_{i+1}" for i in range(self.n_groups)]
         return value_df
 
@@ -185,8 +192,8 @@ def calc_information_ratio(value_df: pd.DataFrame, bench_df: pd.Series):
 # 5-10周频，20左右月频
 if __name__ == "__main__":
     t1 = time.time()
-    cerebro = EngineGroup(n_groups=5, freq=20)
-    cerebro.add_cash_comm(cash=10000000, buy_comm=0.0003, sell_comm=0.0003)
+    cerebro = EngineGroup(n_groups=20, freq=20)
+    cerebro.add_cash_comm(cash=10000000, buy_comm=0.0003, sell_comm=0.0008)
     s_date = "2015-01-01"
     e_date = "2025-07-25"
     cerebro.add_dbpath_period(str(path), s_date, e_date)

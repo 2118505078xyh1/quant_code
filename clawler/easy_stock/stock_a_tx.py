@@ -195,7 +195,11 @@ def stock_history_data_tx(code: str, start_date: str = "", end_date: str = "", a
     big_df = pd.DataFrame()
     if period == "day":
         for year in range(start_year, end_year + 1, 2):
-            params = {"_var": f"kline_{period}{adjust}", "param": f"{secid},{period},{year}-01-01,{year+2}-01-01,640,{adjust}", "r": "0.751892490072599"}
+            params = {
+                "_var": f"kline_{period}{adjust}",
+                "param": f"{secid},{period},{year}-01-01,{year+2}-01-01,640,{adjust}",
+                "r": "0.751892490072599",
+            }
             r = requests.get(url=url, headers=headers, params=params)
             j = json.loads(r.text[r.text.find("{") : r.text.rfind("}") + 1])
             df = pd.DataFrame()
@@ -250,7 +254,25 @@ def stock_data_tx_needed(code: str, n: int = -1):
     c.loc[c["p"] > 0.1, "value"] = c["v"]
     c["outstanding_shares"] = np.where(c["turnover"] != 0, c["volume"] / c["turnover"], np.nan)
     c["outstanding_market"] = c["close"] * c["outstanding_shares"]
-    c = c[["date", "code", "open", "close", "high", "low", "hfq_open", "hfq_close", "hfq_high", "hfq_low", "volume", "value", "turnover", "outstanding_shares", "outstanding_market"]]  # 15列
+    c = c[
+        [
+            "date",
+            "code",
+            "open",
+            "close",
+            "high",
+            "low",
+            "hfq_open",
+            "hfq_close",
+            "hfq_high",
+            "hfq_low",
+            "volume",
+            "value",
+            "turnover",
+            "outstanding_shares",
+            "outstanding_market",
+        ]
+    ]  # 15列
     return c
 
 

@@ -22,7 +22,14 @@ def stock_financial_report_sina(code: str = "600600", symbol: str = "资产负�
     if len(code) == 6:
         if code.startswith("6") or code.startswith("5") or code.startswith("9") or code.startswith("7"):
             market = "sh"
-        elif code.startswith("0") or code.startswith("3") or code.startswith("1") or code.startswith("4") or code.startswith("8") or code.startswith("2"):
+        elif (
+            code.startswith("0")
+            or code.startswith("3")
+            or code.startswith("1")
+            or code.startswith("4")
+            or code.startswith("8")
+            or code.startswith("2")
+        ):
             market = "sz"
         else:
             raise ValueError("代码错误")
@@ -84,14 +91,23 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
     if len(code) == 6:
         if code.startswith("6") or code.startswith("5") or code.startswith("9") or code.startswith("7"):
             market = "sh"
-        elif code.startswith("0") or code.startswith("3") or code.startswith("1") or code.startswith("4") or code.startswith("8") or code.startswith("2"):
+        elif (
+            code.startswith("0")
+            or code.startswith("3")
+            or code.startswith("1")
+            or code.startswith("4")
+            or code.startswith("8")
+            or code.startswith("2")
+        ):
             market = "sz"
         else:
             raise ValueError("代码错误")
     else:
         raise ValueError("代码错误")
     paperCode = f"{market}{code}"
-    headers = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36")}
+    headers = {
+        "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36")
+    }
     url = "https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"
     params = {"paperCode": f"{paperCode}", "source": "gjzb", "type": "0", "page": "1", "num": "1000"}
     r = requests.get(url, params=params, headers=headers)
@@ -108,7 +124,15 @@ def stock_financial_abstract_sina(code: str = "600004") -> pd.DataFrame:
         big_df = pd.concat(objs=[big_df, temp_df["item_value"]], axis=1, ignore_index=True)
     big_df = big_df.set_index(big_df.columns[0])
     # 分类标签切片
-    categories = [("常用指标", "每股指标"), ("每股指标", "盈利能力"), ("盈利能力", "成长能力"), ("成长能力", "收益质量"), ("收益质量", "财务风险"), ("财务风险", "营运能力"), ("营运能力", None)]
+    categories = [
+        ("常用指标", "每股指标"),
+        ("每股指标", "盈利能力"),
+        ("盈利能力", "成长能力"),
+        ("成长能力", "收益质量"),
+        ("收益质量", "财务风险"),
+        ("财务风险", "营运能力"),
+        ("营运能力", None),
+    ]
     result_df_list = []
     for label, next_label in categories:
         if next_label:

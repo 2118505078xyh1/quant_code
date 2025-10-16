@@ -222,7 +222,7 @@ if __name__ == "__main__":
     file_path = __file__
     file_dir = os.path.dirname(file_path)
     print_path = file_dir + "/2.1SMAlogbt.txt"
-    start_date = datetime.datetime(2021, 1, 1)
+    start_date = datetime.datetime(2000, 1, 1)
     end_date = datetime.datetime(2029, 7, 25)
     period = 20  # 5,10,20,/30,50,60,/100,120,200
     start_cash = 1000000

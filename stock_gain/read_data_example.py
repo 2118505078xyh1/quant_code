@@ -40,7 +40,9 @@ def read_examples():
     # Pyarrow 只会去访问 `year=2023` 这个目录下的12个文件，而不会扫描整个数据集。
     print("--- 示例2: 读取 '平安银行(000001)' 在2023年的日线数据 ---")
     try:
-        df_000001_2023 = pd.read_parquet(DATA_ROOT, engine="pyarrow", filters=[("code", "==", "000001"), ("year", "==", 2023)])  # 直接对分区列进行过滤，效率极高！
+        df_000001_2023 = pd.read_parquet(
+            DATA_ROOT, engine="pyarrow", filters=[("code", "==", "000001"), ("year", "==", 2023)]
+        )  # 直接对分区列进行过滤，效率极高！
         print("数据读取成功！")
         print("数据形状 (行, 列):", df_000001_2023.shape)
         # 同样排序以确保顺序正确
@@ -77,7 +79,9 @@ def read_examples():
     print("--- 示例4: 读取指定一天 (2024-02-05) 的所有股票数据 ---")
     target_date = pd.to_datetime("2024-02-05")
     try:
-        df_single_day = pd.read_parquet(DATA_ROOT, engine="pyarrow", filters=[("year", "==", target_date.year), ("month", "==", target_date.month), ("date", "==", target_date)])
+        df_single_day = pd.read_parquet(
+            DATA_ROOT, engine="pyarrow", filters=[("year", "==", target_date.year), ("month", "==", target_date.month), ("date", "==", target_date)]
+        )
         print("数据读取成功！")
         print(f"在 {target_date.date()} 共有 {len(df_single_day)} 只股票有交易数据。")
         print("部分数据预览:")

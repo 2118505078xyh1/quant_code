@@ -3,6 +3,7 @@ import numpy as np
 
 
 def get_his_list(trade_df: pd.DataFrame) -> pd.Series:
+    """根据交易pd.DataFrame生成交易pd.Series"""
     con1 = trade_df["action"] == "buy"
     con2 = trade_df["action"] == "sell"
 

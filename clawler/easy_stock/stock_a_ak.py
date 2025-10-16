@@ -13,5 +13,7 @@ import akshare as ak
 
 stock_zh_a_hist_sina_df = ak.stock_zh_a_daily(symbol="sh600653", start_date="19900101", end_date="20301027", adjust="")  # 新浪
 stock_zh_a_hist_sina_df = stock_zh_a_hist_sina_df.rename(columns={"amount": "value"})
-stock_zh_a_hist_sina_df = stock_zh_a_hist_sina_df[["date", "open", "close", "high", "low", "volume", "value", "outstanding_share", "turnover"]]  # 改变顺序
+stock_zh_a_hist_sina_df = stock_zh_a_hist_sina_df[
+    ["date", "open", "close", "high", "low", "volume", "value", "outstanding_share", "turnover"]
+]  # 改变顺序
 print(stock_zh_a_hist_sina_df)

@@ -9,7 +9,7 @@ from path_all import stocks_database_path, stocks_data_path
 import datetime
 
 today_date = datetime.datetime.now().strftime("%Y-%m-%d")
-today_date = "2025-07-25"
+today_date = "2025-08-8"
 
 
 # 数据库duckdb
@@ -28,6 +28,7 @@ def get_code_duckdb(table_name: str) -> list[str]:
 
 # csv
 def get_code_csv(csv_name: str) -> list[str]:
+    """得到csv文件内股票代码"""
     path_csv = os.path.join(os.path.dirname(__file__), csv_name)
     stock_list_df = pd.read_csv(path_csv)
     stock_list_df["code"] = stock_list_df["code"].astype(str).str.zfill(6)

@@ -11,6 +11,7 @@ def calc_basic_returns(strategy_values, bench_values, start_date, end_date):
     strategy_cagr = ((1 + strategy_returns_tot) ** (1 / num_years)) - 1 if num_years > 0 else 0
     bench_cagr = ((1 + bench_returns_tot) ** (1 / num_years)) - 1 if num_years > 0 else 0
     excess_cagr = strategy_cagr - bench_cagr
+
     return {
         "num_years": num_years,
         "strategy_return": strategy_returns_tot,
@@ -69,6 +70,8 @@ def calc_ratios(
     bench_std = bench_daily.std(ddof=1)
     excess_std = excess_daily.std(ddof=1)
 
+    skewness = np.mean((strategy_daily - strategy_daily.mean()) ** 3) / strategy_std**3
+    kurtosis = np.mean((strategy_daily - strategy_daily.mean()) ** 4) / strategy_std**4
     # Sharpe
     strategy_sharpe = (strategy_daily.mean() - rf_daily) / (strategy_std + EPSILON) * np.sqrt(252)
     bench_sharpe = (bench_daily.mean() - rf_daily) / (bench_std + EPSILON) * np.sqrt(252)
@@ -103,11 +106,13 @@ def calc_ratios(
         "excess_calmar": excess_calmar,
         "alpha": alpha,
         "beta": beta,
+        "skewness": skewness,
+        "kurtosis": kurtosis,
     }
 
 
-def calc_trade_stats(pnls, strategy_daily, num_years):
-    """返回tot_trades,profits.size,losses.size,win_ratio,daily_win_ratio,pl_ratio,trade_frequency"""
+def calc_trade_stats(weights, pnls, strategy_daily, num_years):
+    """返回tot_trades,profits.size,losses.size,win_ratio,daily_win_ratio,pl_ratio,trade_frequency,equity_exposure"""
 
     profits, losses = pnls[pnls > 0], pnls[pnls < 0]
     average_profit = profits.mean() if profits.size > 0 else 0
@@ -117,6 +122,7 @@ def calc_trade_stats(pnls, strategy_daily, num_years):
     win_ratio = profits.size / tot_trades if tot_trades > 0 else 0
     daily_win_ratio = (strategy_daily > 0).mean()
     trade_frequency = tot_trades / num_years if num_years > 0 else 0
+    equity_exposure = weights.mean()
 
     return {
         "tot_trades": tot_trades,
@@ -126,11 +132,13 @@ def calc_trade_stats(pnls, strategy_daily, num_years):
         "daily_win_ratio": daily_win_ratio,
         "pl_ratio": pl_ratio,
         "trade_frequency": trade_frequency,
+        "equity_exposure": equity_exposure,
     }
 
 
 def calculate_performance_metrics_multi(
     dates: np.array,
+    hold_values: np.array,
     strategy_values: np.array,
     bench_values: np.array,
     pnls: np.array,
@@ -138,7 +146,7 @@ def calculate_performance_metrics_multi(
     strategy_name: str,
     risk_free_rate_annual: float = 0.03,
     target_returns_annual: float = 0.03,
-):
+) -> Dict:
 
     start_date, end_date = dates[0], dates[-1]
     end_value = strategy_values[-1] * start_value
@@ -164,7 +172,7 @@ def calculate_performance_metrics_multi(
         risk_free_rate_annual,
         target_returns_annual,
     )
-    trades = calc_trade_stats(pnls, strategy_daily, basic["num_years"])
+    trades = calc_trade_stats(hold_values / strategy_values, pnls, strategy_daily, basic["num_years"])
 
     return {
         "strategy_name": strategy_name,

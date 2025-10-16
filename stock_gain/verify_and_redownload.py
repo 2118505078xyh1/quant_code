@@ -80,7 +80,18 @@ class DataVerifier:
                 try:
                     stock_df = ak.stock_zh_a_hist(symbol=code, period="daily", start_date="19900101", end_date="22000101", adjust="qfq")
                     if not stock_df.empty:
-                        stock_df.rename(columns={"日期": "date", "开盘": "open", "收盘": "close", "最高": "high", "最低": "low", "成交量": "volume", "成交额": "amount"}, inplace=True)
+                        stock_df.rename(
+                            columns={
+                                "日期": "date",
+                                "开盘": "open",
+                                "收盘": "close",
+                                "最高": "high",
+                                "最低": "low",
+                                "成交量": "volume",
+                                "成交额": "amount",
+                            },
+                            inplace=True,
+                        )
                         stock_df["code"] = code
                         required_cols = ["date", "code", "open", "high", "low", "close", "volume", "amount"]
                         stock_df = stock_df[[col for col in required_cols if col in stock_df.columns]]
@@ -113,7 +124,9 @@ class DataVerifier:
 
         grouped = new_df.groupby(["year", "month"])
         for (year, month), data_for_month in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
-            data_for_month.to_parquet(self.data_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore")
+            data_for_month.to_parquet(
+                self.data_root, engine="pyarrow", compression="snappy", partition_cols=["year", "month"], existing_data_behavior="overwrite_or_ignore"
+            )
         print("所有新数据已成功合并到数据库！")
 
     def run(self):

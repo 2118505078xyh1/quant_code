@@ -1,7 +1,13 @@
 import pandas as pd
 
 # 示例数据
-data = {"Open": [100, 102, 101, 105], "High": [103, 104, 106, 108], "Low": [99, 100, 98, 104], "Close": [102, 101, 105, 107], "Volume": [300, 500, 400, 600]}
+data = {
+    "Open": [100, 102, 101, 105],
+    "High": [103, 104, 106, 108],
+    "Low": [99, 100, 98, 104],
+    "Close": [102, 101, 105, 107],
+    "Volume": [300, 500, 400, 600],
+}
 dates = pd.date_range("2024-01-01", periods=4)
 
 df = pd.DataFrame(data, index=dates)

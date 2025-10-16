@@ -24,7 +24,16 @@ def stock_history_data_em(code: str, start_date: str = "19900101", end_date: str
     ]
     """
     # 自动补全证券所代码
-    period_dir = {"day": "101", "week": "102", "month": "103", "1min": "1", "5min": "5", "15min": "15", "30min": "30", "60min": "60"}  # 101=日线,102=周线,103=月线,5=5分钟线
+    period_dir = {
+        "day": "101",
+        "week": "102",
+        "month": "103",
+        "1min": "1",
+        "5min": "5",
+        "15min": "15",
+        "30min": "30",
+        "60min": "60",
+    }  # 101=日线,102=周线,103=月线,5=5分钟线
     period = period_dir.get(period, "101")
     adjust_dir = {"": "0", "qfq": 1, "hfq": "2"}  # 0=不复权，1=前复权，2=后复权
     adjust = adjust_dir.get(adjust, "0")
@@ -160,7 +169,25 @@ def stock_data_em_needed(code: str, n: int = -1):
     c.loc[c["p"] > 0.1, "value"] = c["v"]
     c["outstanding_shares"] = c["volume"] / c["turnover"]
     c["outstanding_market"] = c["close"] * c["outstanding_shares"]
-    c = c[["date", "code", "open", "close", "high", "low", "hfq_open", "hfq_close", "hfq_high", "hfq_low", "volume", "value", "turnover", "outstanding_shares", "outstanding_market"]]  # 15列
+    c = c[
+        [
+            "date",
+            "code",
+            "open",
+            "close",
+            "high",
+            "low",
+            "hfq_open",
+            "hfq_close",
+            "hfq_high",
+            "hfq_low",
+            "volume",
+            "value",
+            "turnover",
+            "outstanding_shares",
+            "outstanding_market",
+        ]
+    ]  # 15列
     time.sleep(random.uniform(0.5, 3))  # 防止被封ip
     return c
 

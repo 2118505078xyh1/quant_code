@@ -123,20 +123,18 @@ stocks_name2 = "stocks_data_finance"
 con.execute(
     f"""
 CREATE TABLE IF NOT EXISTS {stocks_name2} (
-    "report_date" DATE,"report_code" VARCHAR,"营业总收入" FLOAT,"营业成本" FLOAT,"营业总收入增长率" FLOAT,
-    "净利润" FLOAT,"扣非净利润" FLOAT, "归母净利润" FLOAT,"归属母公司净利润增长率" FLOAT,"股东权益合计(净资产)" FLOAT,
-    "经营现金流量净额" FLOAT,"基本每股收益" FLOAT,"每股净资产" FLOAT,"每股现金流" FLOAT,"每股资本公积金" FLOAT,
-    "每股盈余公积金" FLOAT,"每股公积金" FLOAT,"每股未分配利润" FLOAT,"每股经营现金流" FLOAT,"毛利率" FLOAT,
-    "销售净利率" FLOAT,"净资产收益率(ROE)" FLOAT,"总资产报酬率(ROA)" FLOAT,"资产负债率" FLOAT,
+    "report_date" DATE,"publish_date" DATE,"report_code" VARCHAR,"营业总收入" FLOAT,"营业成本" FLOAT,
+    "营业总收入增长率" FLOAT,"净利润" FLOAT,"扣非净利润" FLOAT, "归母净利润" FLOAT,"归属母公司净利润增长率" FLOAT,
+    "股东权益合计(净资产)" FLOAT,"经营现金流量净额" FLOAT,"基本每股收益" FLOAT,"每股净资产" FLOAT,"每股现金流" FLOAT,
+    "每股资本公积金" FLOAT,"每股盈余公积金" FLOAT,"每股公积金" FLOAT,"每股未分配利润" FLOAT,"每股经营现金流" FLOAT,
+    "毛利率" FLOAT,"销售净利率" FLOAT,"净资产收益率(ROE)" FLOAT,"总资产报酬率(ROA)" FLOAT,"资产负债率" FLOAT,
     );
 """
 )  # 创建表（如果不存在）
 # a = [
-#     "report_date","report_code","营业总收入", "营业成本","营业总收入增长率",
-#     "净利润", "扣非净利润","归母净利润", "归属母公司净利润增长率","股东权益合计(净资产)",
-#     "经营现金流量净额", "基本每股收益","每股净资产","每股现金流","每股资本公积金",
-#     "每股盈余公积金", "每股公积金","每股未分配利润","每股经营现金流","毛利率",
-#     "销售净利率", "净资产收益率(ROE)", "总资产报酬率(ROA)", "资产负债率",
+# "report_date","publish_date" ,"report_code","营业总收入", "营业成本","营业总收入增长率","净利润", "扣非净利润","归母净利润", "归属母公司净利润增长率",
+# "股东权益合计(净资产)","经营现金流量净额", "基本每股收益","每股净资产","每股现金流","每股资本公积金", "每股盈余公积金", "每股公积金","每股未分配利润","每股经营现金流",
+# "毛利率", "销售净利率", "净资产收益率(ROE)", "总资产报酬率(ROA)", "资产负债率",
 # ]
 
 

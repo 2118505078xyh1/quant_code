@@ -68,7 +68,9 @@ class MyStrategy(bt.Strategy):
         elif order.status in [order.Canceled, order.Rejected]:
             self.log(f"交易失败,订单被取消或拒绝{order.Status[order.status]}")
         elif order.status in [order.Margin]:
-            self.log(f"交易失败,订单资金或保证金不足{order.Status[order.status]},当前现金: {self.broker.get_cash()}, 订单金额: {(1+0.0003)*self.datas[0].open[0] * order.created.size}")
+            self.log(
+                f"交易失败,订单资金或保证金不足{order.Status[order.status]},当前现金: {self.broker.get_cash()}, 订单金额: {(1+0.0003)*self.datas[0].open[0] * order.created.size}"
+            )
         self.order = None
 
     def notify_trade(self, trade):
@@ -84,7 +86,9 @@ class MyStrategy(bt.Strategy):
         print("(MA双均线:快线%d日,慢线%d日),期末总资金 %.2f" % (self.p.maperiod[0], self.p.maperiod[1], self.broker.getvalue()))
         if self.p.printopt_path != "":
             with open(self.p.printopt_path, "a", encoding="utf-8") as f:
-                f.write(f"(MA双均线:快线{self.p.maperiod[0]:d}日,慢线{ self.p.maperiod[1]:d}日),期间涨幅 {((self.broker.getvalue()/self.value_init)-1):.2%}\n")
+                f.write(
+                    f"(MA双均线:快线{self.p.maperiod[0]:d}日,慢线{ self.p.maperiod[1]:d}日),期间涨幅 {((self.broker.getvalue()/self.value_init)-1):.2%}\n"
+                )
                 f.close()
         if self.p.print_path != "":
             with open(self.p.print_path, "w", encoding="utf-8") as f:
@@ -160,7 +164,7 @@ if __name__ == "__main__":
 
     file_dir = os.path.dirname(__file__)
     print_path = file_dir + "/2.2DMAlogbt.txt"
-    fromdate = datetime.datetime(2015, 1, 1)
+    fromdate = datetime.datetime(2008, 1, 1)
     todate = datetime.datetime(2030, 1, 1)
     pandasdata_kwargs = {"dataname": df, "fromdate": fromdate, "todate": todate}
     data = bt.feeds.PandasData(**pandasdata_kwargs)  # 加载数据
@@ -195,7 +199,7 @@ if __name__ == "__main__":
     # cerebro.optstrategy(MyStrategy, maperiod=time_tuple,printopt_path=printopt_path)
     # results=cerebro.run()
 
-    cerebro.addstrategy(MyStrategy, maperiod=(10, 60), print_path=print_path)  # 将交易策略加载到回测系统中(2, 23),
+    cerebro.addstrategy(MyStrategy, maperiod=(2, 23), print_path=print_path)  # 将交易策略加载到回测系统中(2, 23),
     results = cerebro.run()
     isdraw = False
     analyze_print(results, isdraw)

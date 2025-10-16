@@ -19,7 +19,9 @@ def calculate_boll_down(df, window=20):
     df["boll_down"] = (df["ma"] - 2 * df["std"]) / df["close"]
     s = df.iloc[-1]["boll_down"]
     print(f"{s:.6f}")
-    print(f"{df.iloc[-1]['close']}\n{df.iloc[-1]['ma'],df.iloc[-1]['std']}\n{df.iloc[-1]['ma'] - 2 *df.iloc[-1]['std']}\n{df.iloc[-1]['ma']- 2 * round(df.iloc[-1]['std'],6)}\n{s:.6f}")
+    print(
+        f"{df.iloc[-1]['close']}\n{df.iloc[-1]['ma'],df.iloc[-1]['std']}\n{df.iloc[-1]['ma'] - 2 *df.iloc[-1]['std']}\n{df.iloc[-1]['ma']- 2 * round(df.iloc[-1]['std'],6)}\n{s:.6f}"
+    )
 
     # 去极值：中位数 ± 3×std 范围外的替换为中位数
     median = df["boll_down"].median()

@@ -1,10 +1,10 @@
-from encodings.punycode import T
 import pandas as pd
 import requests
 import time
 import random
 import os
 import datetime
+import numpy as np
 
 
 def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.DataFrame:
@@ -28,7 +28,9 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
         paperCode = f"{market}{code}"
         url = "https://quotes.sina.cn/cn/api/openapi.php/CompanyFinanceService.getFinanceReport2022"
         params = {"paperCode": paperCode, "source": "gjzb", "type": "0", "page": "1", "num": "1000"}
-        headers = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36")}
+        headers = {
+            "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) " "AppleWebKit/537.36 (KHTML, like Gecko) " "Chrome/114.0.0.0 Safari/537.36")
+        }
         for attempt in range(1, max_retries + 1):
             try:
                 time.sleep(random.uniform(2, 10))  # 防封IP
@@ -53,7 +55,15 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             big_df = pd.concat([big_df, temp_df["item_value"]], axis=1, ignore_index=True)
         big_df = big_df.set_index(big_df.columns[0])
         # 分类标签切片
-        categories = [("常用指标", "每股指标"), ("每股指标", "盈利能力"), ("盈利能力", "成长能力"), ("成长能力", "收益质量"), ("收益质量", "财务风险"), ("财务风险", "营运能力"), ("营运能力", None)]
+        categories = [
+            ("常用指标", "每股指标"),
+            ("每股指标", "盈利能力"),
+            ("盈利能力", "成长能力"),
+            ("成长能力", "收益质量"),
+            ("收益质量", "财务风险"),
+            ("财务风险", "营运能力"),
+            ("营运能力", None),
+        ]
         result_df_list = []
         for label, next_label in categories:
             if next_label:
@@ -85,8 +95,21 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
         for col in percent_cols:
             if col in df.columns:
                 df[col] = (df[col] * 0.01).round(5)
+        # 根据财报报告期截止日，计算最晚法定披露截止日。
+        year = df["report_date"].dt.year
+        month = df["report_date"].dt.month
+        choices = [
+            pd.to_datetime({"year": year, "month": 4, "day": 30}),
+            pd.to_datetime({"year": year, "month": 8, "day": 31}),
+            pd.to_datetime({"year": year, "month": 10, "day": 31}),
+            pd.to_datetime({"year": year + 1, "month": 4, "day": 30}),
+        ]
+        conditions = [month == 3, month == 6, month == 9, month == 12]
+        df["publish_date"] = np.select(conditions, choices, default=pd.NaT)
+        df["publish_date"]=pd.to_datetime(df["publish_date"])
         need_columns = [
             "report_date",
+            "publish_date",
             "report_code",
             "营业总收入",
             "营业成本",
@@ -112,7 +135,7 @@ def finance_data_sina_needed(code: str = "600004", max_retries: int = 3) -> pd.D
             "资产负债率",
         ]
         # a = [
-        #     "report_date","report_code","营业总收入", "营业成本","营业总收入增长率",
+        #     "report_date", "publish_date","report_code","营业总收入", "营业成本","营业总收入增长率",
         #     "净利润", "扣非净利润","归母净利润", "归属母公司净利润增长率","股东权益合计(净资产)",
         #     "经营现金流量净额", "基本每股收益","每股净资产","每股现金流","每股资本公积金",
         #     "每股盈余公积金", "每股公积金","每股未分配利润","每股经营现金流","毛利率",
@@ -169,7 +192,8 @@ if __name__ == "__main__":
     # 获取处理后财务摘要
     dealed_abstract_df_sina = finance_data_sina_needed(code="600600")
     dealed_abstract_df_sina.to_csv(temp_path_dealed_abstract_sina, encoding="utf-8-sig")
-    print(dealed_abstract_df_sina, dealed_abstract_df_sina.columns)
+    print( dealed_abstract_df_sina.columns)
+    print(dealed_abstract_df_sina[["report_date", "publish_date"]].to_numpy()[-20:])
 
     # 获取处理后股票日频数据
     code = "000001"

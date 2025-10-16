@@ -52,7 +52,20 @@ class Cerebro:
     不包含任何GUI依赖, 纯粹进行数据处理, 策略回测和结果计算.
     """
 
-    def __init__(self, csv_path, start_date, end_date, logtxt_path, html_path, time_init, strategy_class, strategy_params={}, isdraw=True, cash=1000000, commission=0.0002):
+    def __init__(
+        self,
+        csv_path,
+        start_date,
+        end_date,
+        logtxt_path,
+        html_path,
+        time_init,
+        strategy_class,
+        strategy_params={},
+        isdraw=True,
+        cash=1000000,
+        commission=0.0002,
+    ):
         self.csv_path = csv_path
         self.start_date = start_date
         self.end_date = end_date
@@ -137,7 +150,9 @@ class Cerebro:
         # 假设买入和卖出都有手续费
         pnlcomm = pnl - (self.buy_price * self.position * self.init_comm) - sell_comm
         self.pl_list.append(pnlcomm)
-        self.history.append(f"{date}: sell {self.position}股 @ {sell_price:.2f}, 手续费 {sell_comm:.2f}, 清仓后净值 {self.cash:.2f}\n{date}: 毛盈亏 {pnl:.2f}, 净盈亏 {pnlcomm:.2f}")
+        self.history.append(
+            f"{date}: sell {self.position}股 @ {sell_price:.2f}, 手续费 {sell_comm:.2f}, 清仓后净值 {self.cash:.2f}\n{date}: 毛盈亏 {pnl:.2f}, 净盈亏 {pnlcomm:.2f}"
+        )
         self.position = 0
 
     def run(self):
@@ -166,7 +181,9 @@ class Cerebro:
                 pnlcomm_last = (self.closes[i] - self.buy_price) * self.position - self.buy_price * self.position * self.init_comm
                 self.pl_list.append(pnlcomm_last)
                 current_value = self.cash + self.position * self.closes[i]
-                self.history.append(f"{date}: [期末持仓] {self.position}股 @ {self.closes[i]:.2f}, 浮动净盈亏 {pnlcomm_last:.2f}, 期末总资金 {current_value:.2f}")
+                self.history.append(
+                    f"{date}: [期末持仓] {self.position}股 @ {self.closes[i]:.2f}, 浮动净盈亏 {pnlcomm_last:.2f}, 期末总资金 {current_value:.2f}"
+                )
 
         self.print_results()
         if self.isdraw:

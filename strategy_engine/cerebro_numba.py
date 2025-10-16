@@ -77,7 +77,18 @@ def run_backtest(open_arr, close_arr, pre_close_arr, buy_arr, sell_arr, init_cas
         net_pnl_arr[i] = net_pnl
         hold_value_arr[i] = hold_value
         total_value_arr[i] = total_value
-    return (state_arr, hold_position_arr, comm_arr, buy_cost_arr, hold_cost_arr, cash_arr, gross_pnl_arr, net_pnl_arr, hold_value_arr, total_value_arr)
+    return (
+        state_arr,
+        hold_position_arr,
+        comm_arr,
+        buy_cost_arr,
+        hold_cost_arr,
+        cash_arr,
+        gross_pnl_arr,
+        net_pnl_arr,
+        hold_value_arr,
+        total_value_arr,
+    )
 
 
 class Cerebro_numba:
@@ -125,8 +136,8 @@ class Cerebro_numba:
         pre_close_arr = self.df["hfq_pre_close"].to_numpy()
         buy_arr = self.df["buy"].astype(bool).to_numpy()
         sell_arr = self.df["sell"].astype(bool).to_numpy()
-        (state_arr, hold_pos_arr, comm_arr, buy_cost_arr, hold_cost_arr, cash_arr, gross_pnl_arr, net_pnl_arr, hold_value_arr, total_value_arr) = run_backtest(
-            open_arr, close_arr, pre_close_arr, buy_arr, sell_arr, self.init_cash, self.buy_comm_rate, self.sell_comm_rate
+        (state_arr, hold_pos_arr, comm_arr, buy_cost_arr, hold_cost_arr, cash_arr, gross_pnl_arr, net_pnl_arr, hold_value_arr, total_value_arr) = (
+            run_backtest(open_arr, close_arr, pre_close_arr, buy_arr, sell_arr, self.init_cash, self.buy_comm_rate, self.sell_comm_rate)
         )
         self.df["state_num"] = state_arr
         state_map = {0: "", 1: "Buy", 2: "Sell", 3: "Hold_last"}

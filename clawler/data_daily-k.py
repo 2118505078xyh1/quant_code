@@ -22,18 +22,18 @@ def get_stocks_code() -> list[str]:
 
 
 def get_stocks_code1() -> list[str]:
-    """测试"""
+    """获取自定义股票代码"""
     list_stocks = ["512690"]
     return list_stocks
 
 
 def get_stocks_code2() -> list[str]:
-    """测试"""
+    """获取沪深300股票代码"""
     return get_code_csv("hs300.csv")
 
 
 def get_stocks_code3() -> list[str]:
-    """测试"""
+    """获取沪深300,中证500,中证1000股票代码"""
     return get_need_codes("hs300") + get_need_codes("hs500") + get_need_codes("hs1000")
 
 
@@ -75,9 +75,9 @@ async def run_batches(codes, output_dir, fun, max_workers=30, batch_size=200):
     print("\n✅ 所有批次完成")
 
 
-def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
+def run_fetch_data(output_dir: str, fun, codes: list, max_workers: int = 20):
     """
-    执行异步财务数据抓取任务
+    执行异步数据抓取任务
 
     :param output_dir: 保存目录"
     :param max_workers: 最大线程数，建议 10~50 之间
@@ -86,10 +86,7 @@ def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
         raise ValueError(f"未输入保存目录")
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
-
-    codes = get_stocks_code1()
     print(f"🔍 股票总数：{len(codes)}")
-
     t1 = time.time()
     asyncio.run(run_batches(codes, output_dir=output_dir, fun=fun, max_workers=max_workers))
     print(f"\n⏱️ 总耗时：{time.time() - t1:.2f}s")
@@ -98,8 +95,8 @@ def run_fetch_financial_data(output_dir: str, fun, max_workers: int = 20):
 # 可作为独立运行，也可被其他脚本调用
 if __name__ == "__main__":
 
-    # run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_tx_needed, max_workers=30)
+    # run_fetch_data(output_dir=str(stocks_data_path), fun=stock_data_tx_needed, max_workers=30)
 
-    # run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_sina_needed, max_workers=30)
+    # run_fetch_data(output_dir=str(stocks_data_path), fun=stock_data_sina_needed, codes=get_stocks_code3(), max_workers=30)
 
-    run_fetch_financial_data(output_dir=str(stocks_data_path), fun=stock_data_em_needed, max_workers=30)
+    run_fetch_data(output_dir=str(stocks_data_path), fun=stock_data_em_needed, codes=get_stocks_code3(), max_workers=30)

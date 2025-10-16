@@ -121,7 +121,17 @@ if __name__ == "__main__":
                 # stock_df=stock_df[-4:]
                 if not stock_df.empty:
                     stock_df["code"] = code
-                    required_cols = ["code", "报告期", "净资产收益率", "净利润", "扣非净利润", "销售毛利率", "营业总收入", "每股经营现金流", "资产负债率"]
+                    required_cols = [
+                        "code",
+                        "报告期",
+                        "净资产收益率",
+                        "净利润",
+                        "扣非净利润",
+                        "销售毛利率",
+                        "营业总收入",
+                        "每股经营现金流",
+                        "资产负债率",
+                    ]
                     existing_cols = [col for col in required_cols if col in stock_df.columns]
                     part_data.append(stock_df[existing_cols])
                 time.sleep(random.uniform(0.05, 0.3))
@@ -162,7 +172,9 @@ if __name__ == "__main__":
         grouped = new_df.groupby(["code"])
         for code, data_df in tqdm(grouped, desc="合并新数据到分区", total=len(grouped)):
             print(data_df)
-            data_df.to_parquet(temp2_root, engine="pyarrow", compression="snappy", partition_cols=["code"], existing_data_behavior="overwrite_or_ignore")
+            data_df.to_parquet(
+                temp2_root, engine="pyarrow", compression="snappy", partition_cols=["code"], existing_data_behavior="overwrite_or_ignore"
+            )
         print("所有新数据已成功合并到Parquet ！")
     # 6. 清理临时目录
     print("正在清理临时分块文件...")

@@ -50,7 +50,13 @@ def score_stock_rank(df: pd.DataFrame) -> pd.DataFrame:
     df_score["CFP_s"] = df_score["CFP"].rank(method="average") / N  # 正向
 
     df_score["score"] = (
-        df_score["ROE_TTM_s"] * 0.2 + df_score["NP_YoY_s"] * 0.15 + df_score["CFP_s"] * 0.1 + df_score["GPM_s"] * 0.1 + df_score["PE_s"] * 0.15 + df_score["PB_s"] * 0.1 + df_score["DAR_s"] * 0.1
+        df_score["ROE_TTM_s"] * 0.2
+        + df_score["NP_YoY_s"] * 0.15
+        + df_score["CFP_s"] * 0.1
+        + df_score["GPM_s"] * 0.1
+        + df_score["PE_s"] * 0.15
+        + df_score["PB_s"] * 0.1
+        + df_score["DAR_s"] * 0.1
     )
     df_score = df_score.sort_values(by=["score"]).reset_index(drop=True)
     return df_score
@@ -89,7 +95,13 @@ def score_stock_mean_std(df: pd.DataFrame) -> pd.DataFrame:
     df_score["DAR_s"] = _zscore(df_score["DAR"], False)
 
     df_score["score"] = (
-        df_score["ROE_TTM_s"] * 0.2 + df_score["NP_YoY_s"] * 0.15 + df_score["CFP_s"] * 0.1 + df_score["GPM_s"] * 0.1 + df_score["PE_s"] * 0.15 + df_score["PB_s"] * 0.1 + df_score["DAR_s"] * 0.1
+        df_score["ROE_TTM_s"] * 0.2
+        + df_score["NP_YoY_s"] * 0.15
+        + df_score["CFP_s"] * 0.1
+        + df_score["GPM_s"] * 0.1
+        + df_score["PE_s"] * 0.15
+        + df_score["PB_s"] * 0.1
+        + df_score["DAR_s"] * 0.1
     )
     df_score = df_score.sort_values(by=["score"]).reset_index(drop=True)
     return df_score
@@ -116,7 +128,25 @@ if __name__ == "__main__":
     print(df, df.columns)
     print(
         df.where((df["code"] == "000661")).sort_values(by=["code"])[
-            ["date", "code", "PE", "PB", "report_date", "NP", "NP_TTM", "REV", "REV_TTM", "ROE", "ROE_TTM", "GPM", "NP_YoY", "Rev_YoY", "EPS", "EPS_TTM", "BVPS"]
+            [
+                "date",
+                "code",
+                "PE",
+                "PB",
+                "report_date",
+                "NP",
+                "NP_TTM",
+                "REV",
+                "REV_TTM",
+                "ROE",
+                "ROE_TTM",
+                "GPM",
+                "NP_YoY",
+                "Rev_YoY",
+                "EPS",
+                "EPS_TTM",
+                "BVPS",
+            ]
         ]
     )
 

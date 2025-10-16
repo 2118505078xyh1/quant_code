@@ -12,5 +12,11 @@ def score_strategy(dict_all: dict) -> dict:
     calmar_score = round(min(calmar / 3, 1.0) * 100, 2)
     maxdd_score = round(max(0, (0.3 - abs(max_drawdown)) / 0.3) * 100, 2)
     average_score = round((cagr_score + sharpe_score + calmar_score + maxdd_score) / 4, 2)
-    dict_score = {"cagr_score": f"{cagr_score}", "sharpe_score": f"{sharpe}", "calmar_score": f"{calmar_score}", "maxdd_score": f"{maxdd_score}", "average_score": f"{average_score:.2f}"}
+    dict_score = {
+        "cagr_score": f"{cagr_score}",
+        "sharpe_score": f"{sharpe}",
+        "calmar_score": f"{calmar_score}",
+        "maxdd_score": f"{maxdd_score}",
+        "average_score": f"{average_score:.2f}",
+    }
     return dict_score

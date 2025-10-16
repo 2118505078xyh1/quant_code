@@ -83,7 +83,9 @@ class Cerebro:
         pnl = (sell_price - self.buy_price) * self.position
         pnlcomm = (sell_price - self.buy_price) * self.position - (self.buy_price + sell_price) * self.position * self.init_comm
         self.pl_list.append(pnlcomm)
-        self.history.append(f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}:毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}")
+        self.history.append(
+            f"{date}: sell {self.position}股@ {sell_price:.2f}价格, 手续费 {sell_comm:.2f}, 清仓后净值 {self.value:.2f}\n{date}:毛盈亏 {pnl:.2f},净盈亏 {pnlcomm:.2f}"
+        )
         self.position = 0
 
     def run(self):
@@ -105,7 +107,9 @@ class Cerebro:
                 date = self.dates[i].date()
                 pnlcomm_last = (self.closes[i] - self.buy_price) * self.position - self.buy_price * self.position * self.init_comm
                 self.pl_list.append(pnlcomm_last)
-                self.history.append(f"{date}: 持有 {self.position}股@ {self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}")
+                self.history.append(
+                    f"{date}: 持有 {self.position}股@ {self.closes[i]:.2f}价格, 净盈亏 {pnlcomm_last:.2f} 期末总资金 {current_value:.2f}"
+                )
         self.print_results()
         self.plot_results()
 
@@ -176,7 +180,10 @@ class Cerebro:
         fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(10, 6), gridspec_kw={"height_ratios": [5, 1]})
         ax1.plot(value_df.index, value_df["value"], label="策略净值", color="red")
         ax1.plot(value_df.index, value_df["bench_value"], label="基准净值", color="b")
-        ax1.set_title(f"策略资产净值曲线 (MA={(self.strategy_params.get('short_maperiod', 'N/A'),self.strategy_params.get('long_maperiod', 'N/A'))})", fontsize=16)
+        ax1.set_title(
+            f"策略资产净值曲线 (MA={(self.strategy_params.get('short_maperiod', 'N/A'),self.strategy_params.get('long_maperiod', 'N/A'))})",
+            fontsize=16,
+        )
         ax1.set_ylabel("资产净值")
         ax1.legend()
         ax2.fill_between(drawdown.index, drawdown, 0, color="indianred", alpha=0.5)
@@ -225,7 +232,9 @@ if __name__ == "__main__":
     # *定义策略参数字典
     # 向 Cerebro 传递策略类和参数字典
     strategy_params = {"short_maperiod": 2, "long_maperiod": 23}
-    cerebro = Cerebro(df, start_date, end_date, log_path, time_init, strategy_params=strategy_params, isdraw=isdraw, cash=initial_cash, commission=commission_rate)
+    cerebro = Cerebro(
+        df, start_date, end_date, log_path, time_init, strategy_params=strategy_params, isdraw=isdraw, cash=initial_cash, commission=commission_rate
+    )
     cerebro.run()
 
     # 循环测试不同的均线周期
@@ -247,7 +256,13 @@ if __name__ == "__main__":
         strategy_params = {"short_maperiod": short_period, "long_maperiod": long_period}
         cerebro = Cerebro(df.copy(), start_date, end_date, "", time.time(), strategy_params=strategy_params, isdraw=False, cash=cash, commission=comm)
         cerebro.run()
-        return {"short": short_period, "long": long_period, "cagr": cerebro.cagr, "sharpe": cerebro.sharpe, "calmar": cerebro.calmar}  # 你可以返回score_strategy()得分也行
+        return {
+            "short": short_period,
+            "long": long_period,
+            "cagr": cerebro.cagr,
+            "sharpe": cerebro.sharpe,
+            "calmar": cerebro.calmar,
+        }  # 你可以返回score_strategy()得分也行
 
     short_list = [2, 5, 10, 15]
     long_list = [20, 30, 60]

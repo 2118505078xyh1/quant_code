@@ -150,9 +150,25 @@ def plot_stock_with_interactive_indicators(df, buy_idx, sell_idx):
     indicator_specs = [
         ("sma_diff", "SMA差", [{"key": "sma_diff", "color": "black"}]),
         ("Volume", "成交量", [{"type": "bar"}]),
-        ("macd", "MACD", [{"type": "bar", "key": "hist", "color": "grey", "alpha": 0.5}, {"key": "macd", "color": "fuchsia", "label": "MACD"}, {"key": "signal", "color": "blue", "label": "Signal"}]),
+        (
+            "macd",
+            "MACD",
+            [
+                {"type": "bar", "key": "hist", "color": "grey", "alpha": 0.5},
+                {"key": "macd", "color": "fuchsia", "label": "MACD"},
+                {"key": "signal", "color": "blue", "label": "Signal"},
+            ],
+        ),
         ("rsi", "RSI", [{"key": "rsi", "color": "orange", "label": "RSI(14)"}]),
-        ("kdj", "KDJ", [{"key": "kdj_k", "color": "blue", "label": "K"}, {"key": "kdj_d", "color": "orange", "label": "D"}, {"key": "kdj_j", "color": "green", "label": "J"}]),
+        (
+            "kdj",
+            "KDJ",
+            [
+                {"key": "kdj_k", "color": "blue", "label": "K"},
+                {"key": "kdj_d", "color": "orange", "label": "D"},
+                {"key": "kdj_j", "color": "green", "label": "J"},
+            ],
+        ),
         ("cci", "CCI", [{"key": "cci", "color": "brown", "label": "CCI(14)"}]),
         ("atr", "ATR", [{"key": "atr", "color": "purple", "label": "ATR(14)"}]),
         ("bbw", "BBW", [{"key": "bbw", "color": "black", "label": "布林带宽度"}]),

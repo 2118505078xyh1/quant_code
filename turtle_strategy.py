@@ -40,7 +40,11 @@ class TurtleStrategy:
         df = pd.read_csv(self.csv_file, parse_dates=["date"], index_col="date")
         df = df.loc[self.start_date : self.end_date]
         df["pre_close"] = df["close"].shift(1)  # 计算真实波动范围TR（用于ATR）
-        df["TR"] = df[["high", "low", "pre_close"]].copy().apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
+        df["TR"] = (
+            df[["high", "low", "pre_close"]]
+            .copy()
+            .apply(lambda row: max(row["high"] - row["low"], abs(row["high"] - row["pre_close"]), abs(row["low"] - row["pre_close"])), axis=1)
+        )
         df[f"ATR{self.atr_period}"] = df["TR"].rolling(self.atr_period).mean().shift(1)  # 计算ATR
         # 唐奇安通道（入场与出场信号线）
         df[f"donchian_H{self.entry_period}"] = df["high"].rolling(self.entry_period).max().shift(1)  # 入场上轨

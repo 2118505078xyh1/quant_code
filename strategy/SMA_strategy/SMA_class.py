@@ -144,9 +144,8 @@ if __name__ == "__main__":
     sys.path.append(str(project_code))
     from get_data import get_data_from_db
     from strategy_engine import Cerebro, Cerebro_numba, Cerebro_pyd
-    from strategy_evaluation import format_metrics_as_string
     from strategy_metrics import calculate_performance_metrics_multi
-    from strategy_report import plot_performance, generate_html_report, get_his_list
+    from strategy_report import plot_performance, generate_html_report, get_his_list, metrics_as_string
 
     t0 = time.time()
     code = "000009"
@@ -175,10 +174,11 @@ if __name__ == "__main__":
     value_df = value_df.reindex(bench_df.index, method="bfill")
     dates = value_df.index.to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
+    hold_values = value_df["hold_value"].to_numpy()
     pnls = trade_df["pnl"].to_numpy()  # series直接操作 转成 ndarray
     strategy_name = f"SMA(params={strategy_params.get('period', 'NAN')})@{code}"
-    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
-    results_str = format_metrics_as_string(results_dict)
+    results_dict = calculate_performance_metrics_multi(dates, hold_values, strategy_values, bench_values, pnls, initial_cash, strategy_name)
+    results_str = metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
     print(f"回测总用时: {(t3-t0):.5f}s")

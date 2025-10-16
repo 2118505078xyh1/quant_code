@@ -3,7 +3,9 @@ import pandas as pd
 from typing import Dict, Any
 
 
-def calculate_performance_metrics_cupy(code: str, value_df: pd.DataFrame, start_value: float, strategy_name: str, strategy_params: Dict, risk_free_rate_annual: float = 0.0) -> Dict[str, Any]:
+def calculate_performance_metrics_cupy(
+    code: str, value_df: pd.DataFrame, start_value: float, strategy_name: str, strategy_params: Dict, risk_free_rate_annual: float = 0.0
+) -> Dict[str, Any]:
     """
     【GPU版本】使用 CuPy 计算详细的回测性能指标。
     要求：已安装 CuPy 并且有可用的 NVIDIA GPU。

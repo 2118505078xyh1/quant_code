@@ -92,7 +92,9 @@ class StockChartWindow(QtWidgets.QMainWindow):
         self.addDockWidget(QtCore.Qt.DockWidgetArea.RightDockWidgetArea, dock)
 
     def setup_interaction(self):
-        self.v_lines = {name: pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine)) for name in self.plots}
+        self.v_lines = {
+            name: pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine)) for name in self.plots
+        }
         self.h_lines = {name: pg.InfiniteLine(angle=0, movable=False, pen=pg.mkPen("gray", style=QtCore.Qt.PenStyle.DashLine)) for name in self.plots}
         for name, plot in self.plots.items():
             plot.addItem(self.v_lines[name], ignoreBounds=True)
@@ -113,11 +115,15 @@ class StockChartWindow(QtWidgets.QMainWindow):
 
         self.plots["main"].addItem(CandlestickItem(self.df[["x", "Open", "High", "Low", "Close"]].values))
         for idx in self.buy_idx:
-            buy_item = pg.TextItem(html="<div style='background-color:rgba(255,0,255,180); border-radius:3px; color:white; padding:2px;'>B</div>", anchor=(0.5, 1))
+            buy_item = pg.TextItem(
+                html="<div style='background-color:rgba(255,0,255,180); border-radius:3px; color:white; padding:2px;'>B</div>", anchor=(0.5, 1)
+            )
             buy_item.setPos(self.df.at[idx, "x"], self.df.at[idx, "Low"] * 0.99)
             self.plots["main"].addItem(buy_item)
         for idx in self.sell_idx:
-            sell_item = pg.TextItem(html="<div style='background-color:rgba(0,255,255,180); border-radius:3px; padding:2px;'>S</div>", anchor=(0.5, 0))
+            sell_item = pg.TextItem(
+                html="<div style='background-color:rgba(0,255,255,180); border-radius:3px; padding:2px;'>S</div>", anchor=(0.5, 0)
+            )
             sell_item.setPos(self.df.at[idx, "x"], self.df.at[idx, "High"] * 1.01)
             self.plots["main"].addItem(sell_item)
 
@@ -337,6 +343,10 @@ class StockChartWindow(QtWidgets.QMainWindow):
             self.h_lines[name].setPos(y_pos)
 
         data_point = self.df.iloc[idx]
-        text = f"Date: {data_point['Date'].strftime('%Y-%m-%d')}\n" f"O: {data_point['Open']:.2f}, H: {data_point['High']:.2f}, " f"L: {data_point['Low']:.2f}, C: {data_point['Close']:.2f}"
+        text = (
+            f"Date: {data_point['Date'].strftime('%Y-%m-%d')}\n"
+            f"O: {data_point['Open']:.2f}, H: {data_point['High']:.2f}, "
+            f"L: {data_point['Low']:.2f}, C: {data_point['Close']:.2f}"
+        )
         self.info_text.setText(text)
         self.info_text.setPos(mouse_point.x(), mouse_point.y())

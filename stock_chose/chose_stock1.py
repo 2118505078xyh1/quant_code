@@ -51,7 +51,18 @@ if __name__ == "__main__":
     spot_df = pd.read_csv(path_stock_list_df, dtype={"代码": str})
     # 数据清洗和准备
     spot_df.rename(
-        columns={"代码": "code", "名称": "name", "市盈率-动态": "pe", "市净率": "pb", "流通市值": "size", "今开": "open", "成交量": "volume", "成交额": "amount", "换手率": "turnover"}, inplace=True
+        columns={
+            "代码": "code",
+            "名称": "name",
+            "市盈率-动态": "pe",
+            "市净率": "pb",
+            "流通市值": "size",
+            "今开": "open",
+            "成交量": "volume",
+            "成交额": "amount",
+            "换手率": "turnover",
+        },
+        inplace=True,
     )
     required_cols = ["code", "name", "pe", "pb", "size", "open", "volume", "amount", "turnover"]
     # 使用 a.intersection(b) 来安全地获取存在的列

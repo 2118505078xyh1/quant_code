@@ -6,15 +6,16 @@ import sys
 from pathlib import Path
 import matplotlib.pyplot as plt
 from collections import namedtuple
-from typing import Tuple
+from typing import Tuple, List, Dict
+from info_coefficient import calculate_movement, calculate_ma_factor, calculate_boll_down_factor, calculate_bbic_factor
 
-project_code = Path(__file__).parent.parent.parent
+project_code = Path(__file__).parent.parent
 sys.path.append(str(project_code))
 from path_all import stocks_database_path
 
 
 # ========== 打分函数 (rank百分比法)==========
-def score_stock_rank(df: pd.DataFrame) -> pd.DataFrame:
+def score_stock_rank(df: pd.DataFrame, params: dict) -> pd.DataFrame:
     """
     使用分位数归一化(rank百分比)对因子打分
     """
@@ -30,31 +31,53 @@ def score_stock_rank(df: pd.DataFrame) -> pd.DataFrame:
     df_score["OCFPS"] = df["OCFPS"].where(df["OCFPS"] >= 0)  # 每股经营现金流
     df_score["EPS"] = df["EPS"].where(df["EPS"] >= 0)  # 每股收益
     df_score["CFP"] = df["CFP"].where(lambda x: x >= 0.5)  # 现金含量 = 每股经营现金流 / 每股收益
-    df_score["outstanding_market"] = df["outstanding_market"]
-
-    df_score["MV32"] = df["MV32"]
-
+    df_score[["outstanding_market", "OCFPS", "turnover", "value", "volume", "ROE", "ma55", "bbic", "boll_down10", "MV30"]] = df[
+        ["outstanding_market", "OCFPS", "turnover", "value", "volume", "ROE", "ma55", "bbic", "boll_down10", "MV30"]
+    ]
     # series_mid = df_score["OCFPS"] / df_score["EPS"]
     # df_score["OCF/NI"] = series_mid.where(series_mid >= 0.5)  # 现金含量,一份利润多少转化为现金
     # 删除缺失值行（确保核心指标都有值）
     df_score = df_score.dropna()
     #  因子归一化打分（rank 分数 → 归一化到 0~1）
     # 打分：正向因子（越大越好）
-    for col in ["NP_YoY"]:
+    for col in ["ROE", "NP_YoY", "ma55", "bbic", "boll_down10", "OCFPS"]:
         df_score[f"{col}_s"] = df_score[col].rank(pct=True, ascending=True)
     # 打分：负向因子（越小越好）
-    for col in ["PE", "PB", "outstanding_market", "MV32", "DAR"]:
+    for col in ["outstanding_market", "PE", "PB", "MV30", "volume", "turnover", "value"]:
         df_score[f"{col}_s"] = df_score[col].rank(pct=True, ascending=False)
     # 综合得分（权重可调整）
-    df_score["score"] = (
-        df_score["NP_YoY_s"] * 0.2
-        + df_score["outstanding_market_s"] * 0.2
-        + df_score["MV32_s"] * 0.3
-        + df_score["PE_s"] * 0.15
-        + df_score["PB_s"] * 0.2
-    )
-    # df_score["score"] = df_score["DAR_s"]
-    # print(df_score)
+    # df_score["score"] = (
+    #     df_score["NP_YoY_s"] * 0.2
+    #     + df_score[f"MV30_s"] * 0.3
+    #     + df_score["PE_s"] * 0.15
+    #     + df_score["PB_s"] * 0.2
+    #     + df_score["outstanding_market_s"] * 0.2
+    # )  # 170
+    # df_score["liquidity_factor_s"] = df_score["value_s"] * 0.47 + df_score["volume_s"] * 0.32 + df_score["turnover_s"] * 0.29
+    # df_score["score"] = (df_score["NP_YoY_s"] * 0.1
+    #     + df_score["liquidity_factor_s"] * 0.3
+    #     + df_score[f"MV30"] * 0.1
+    #     + df_score["PB_s"] * 0.05
+    #     + df_score["outstanding_market_s"] * 0.05
+    # )  # 274
+    # df_score["score"] = (
+    #     df_score["ROE_s"] * 0.05
+    #     + df_score["OCFPS_s"] * 0.05
+    #     + df_score["NP_YoY_s"] * 0.15
+    #     + df_score["value_s"] * 0.2
+    #     + df_score["turnover_s"] * 0.1
+    #     + df_score[f"MV30_s"] * 0.1
+    #     + df_score["PE_s"] * 0.05
+    #     + df_score["outstanding_market_s"] * 0.05
+    #     + df_score["PB_s"] * 0.05
+    # )
+    # # print(df_score)
+    dict = {"value_s": 0.15, "turnover": 0.1, "PB_s": 0.05, "PE_s": 0.05, "ROE_s": 0.1, "NP_YoY_s": 0.1}
+    # dict={'value_s': 0.15,'volume':0.1,'turnover':0.1,'boll_down10_s': 0.05, 'bbic_s': 0.05,'MV30_s': 0.05, 'ma55_s': 0.05,'outstanding_market_s':0.05,"PB_s":0.05}#
+    df_score["score"] = 0
+    for col, n in dict.items():
+        df_score["score"] += df_score[col] * n
+
     return df_score.sort_values(by=["score"]).reset_index(drop=True)
 
 
@@ -70,6 +93,7 @@ def score_stock_mean_std(df: pd.DataFrame) -> pd.DataFrame:
     df_score["NPM"] = df["NPM"].where(df["NPM"] >= 0.05)  # 毛利率
     df_score["DAR"] = df["DAR"].where(df["DAR"] <= 0.7)  # 资产负债率
     df_score["NI_YoY"] = df["NI_YoY"].where(df["NI_YoY"] >= -0.1)
+    df_score["REV_YoY"] = df["REV_YoY"].where(df["REV_YoY"] >= -0.2)
     df_score["OCFPS"] = df["OCFPS"].where(df["OCFPS"] >= 0)  # 每股经营现金流
     df_score["EPS"] = df["EPS"].where(df["EPS"] >= 0)  # 每股收益
     series_mid = df_score["OCFPS"] / df_score["EPS"]
@@ -113,8 +137,8 @@ Trade = namedtuple("Trade", ["date", "code", "action", "price", "size", "commiss
 # ========== 回测引擎 ==========
 class Engine:
     def __init__(self, record_trades: bool = True):
-        self.trades = []  # 记录每次交易
-        self.current_hold = {}  # 当前持仓字典 code -> [buy_price, size, buy_commission]
+        self.trades: List[Trade] = []  # 记录每次交易
+        self.current_hold: Dict[str, List[float]] = {}  # 当前持仓字典 code -> [buy_price, size, buy_commission]
         self.record_trades = record_trades  # 开关
 
     def _record_trade(self, *args):
@@ -123,14 +147,10 @@ class Engine:
             # print(*args)
             self.trades.append(Trade(*args))
 
-    def _calc_daily_value(self, di: int) -> float:
-        """计算每日净值"""
-        value = self.cash
-        for code in self.current_hold.keys():
-            close_price = self.close_pivot_fill[di, self.code_index[code]]
-            hold_size = self.current_hold[code][1]
-            value += close_price * hold_size
-        return value
+    def _calc_daily_value(self, di: int) -> Tuple[float, float]:
+        """计算每日总资产"""
+        hold_value = sum(self.close_pivot_fill[di, self.code_index[code]] * hold_size for code, (_, hold_size, _) in self.current_hold.items())
+        return hold_value, self.cash + hold_value
 
     def add_cash_comm(self, cash: int, buy_comm: float, sell_comm: float, freq: int = 20):
         """初始化资金cash,手续费commission和调仓频率frequency"""
@@ -144,109 +164,101 @@ class Engine:
         """初始化"""
 
     def add_dbpath_period(self, db_path: str, start_date: str, end_date: str, params: dict):
-        """加载并预处理数据库数据"""
+        """加载数据库数据并做基础预处理"""
         self.start_date = start_date
         self.end_date = end_date
+        self.params = params
+        self.stock_num = self.params["stock_num"]
         with duckdb.connect(db_path, read_only=True) as conn:
             query = f"""
                 SELECT * FROM stocks_data_all
-                WHERE date <=DATE'{self.end_date}'
+                WHERE date <= DATE'{self.end_date}'
                 ORDER BY code, date
             """
-            df = conn.execute(query).fetchdf().dropna(subset=[f"close"])
-        df["pre_close"] = df.groupby("code")["close"].shift(1)
-        # 计算32日动量
-        mv_period = params.get("mv_period", "NAN")
-        df[f"MV{mv_period}"] = df.groupby("code")["hfq_close"].pct_change(mv_period)
+            df = conn.execute(query).fetchdf().dropna(subset=["open", "close"])
+        # 计算30日动量
+        df = calculate_movement(df, 30)
+        df = calculate_ma_factor(df, 55)
+        df = calculate_bbic_factor(df)
+        df = calculate_boll_down_factor(df, 10)
+
         # 只保留回测区间的数据
-        df = df.loc[df["date"] >= f"{self.start_date}"]
-        df["date"] = pd.to_datetime(df["date"])
+        self.big_df = df.loc[df["date"] >= self.start_date].copy()
+        self.big_df["date"] = pd.to_datetime(self.big_df["date"])
+
+    def _prepare_matrices(self):
+        """根据DataFrame准备索引、pivot矩阵和分组缓存"""
         # 日期/代码索引
-        self.dates = sorted(df["date"].unique())
-        self.codes = sorted(df["code"].unique())
+        self.dates = sorted(self.big_df["date"].unique())
+        self.codes = sorted(self.big_df["code"].unique())
         self.code_index = {c: i for i, c in enumerate(self.codes)}
         # pivot → numpy 矩阵
-        self.open_pivot = df.pivot(index="date", columns="code", values="open").sort_index().to_numpy(np.float32)
-        self.close_pivot_fill = df.pivot(index="date", columns="code", values="close").sort_index().ffill().to_numpy(np.float32)
-        self.pre_close_pivot = df.pivot(index="date", columns="code", values="pre_close").sort_index().to_numpy(dtype=np.float32)
+        self.open_pivot = self.big_df.pivot(index="date", columns="code", values="open").sort_index().to_numpy(dtype=np.float32)
+        self.close_pivot = self.big_df.pivot(index="date", columns="code", values="close").sort_index().to_numpy(dtype=np.float32)
+        self.close_pivot_fill = self.big_df.pivot(index="date", columns="code", values="close").sort_index().ffill().to_numpy(dtype=np.float32)
         # 按日期分组，供因子打分使用
-        self.date_groups = {d: subdf for d, subdf in df.groupby("date")}
+        self.date_groups = {d: subdf for d, subdf in self.big_df.groupby("date")}
 
-    def _rebalance(self, date, di: int):
+    def _rebalance(self, date, di: int, target_codes: List[str]):
         """调仓逻辑：卖出不在池里的，买入新股票"""
-        scored = score_stock_rank(self.date_groups[date])
-        target_codes = set(scored["code"].to_numpy()[-20:])
-        # print(target_codes)
-        current_set = set(self.current_hold.keys())
-        keep_set = current_set & target_codes
-        sell_set = current_set - target_codes
-        # 卖出
-        hold_record = {}
-        if keep_set or sell_set:
-            # 记录保留股票
-            for code in keep_set:
-                hold_record[code] = self.current_hold[code]
-            for code in sell_set:
-                last = self.current_hold[code]
-                sell_price = self.open_pivot[di, self.code_index[code]]
-                if not np.isnan(sell_price):
-                    sell_value = sell_price * last[1]
-                    commission = sell_value * self.sell_comm_rate
-                    pnl = sell_value - last[0] * last[1] - commission - last[2]
-                    self.cash += sell_value - commission
-                    self._record_trade(date, code, "sell", sell_price, last[1], commission, pnl)
-                    current_set.remove(code)
-                else:
-                    hold_record[code] = last
-        # 买入
-        buy_set = target_codes - current_set
-        N = len(target_codes) - len(current_set)
-        part_cash = self.cash / N if N > 0 else self.cash
-        for code in sorted(buy_set):
-            if N == 0:
-                break
-            # print("买入", code)
+        for code in list(self.current_hold.keys()):
+            if code in target_codes:
+                continue
+            sell_price = self.open_pivot[di, self.code_index[code]]
+            if np.isnan(sell_price):
+                continue
+            buy_price, size, buy_commission = self.current_hold.pop(code)
+            sell_value = sell_price * size
+            sell_commission = sell_value * self.sell_comm_rate
+            sell_get = sell_value - sell_commission
+            pnl = sell_get - buy_price * size - buy_commission
+            self.cash += sell_get
+            self._record_trade(date, code, "sell", sell_price, size, sell_commission, pnl)
+        buy_list = list(set(target_codes) - self.current_hold.keys())  # 转列表便于动态操作
+        while buy_list and self.cash > 0:
+            part_cash = self.cash / len(buy_list)
+            code = buy_list.pop(0)  # 弹出第一个买入标的
             buy_price = self.open_pivot[di, self.code_index[code]]
-            if not np.isnan(buy_price):
-                buy_size = int((part_cash * 0.98) / (buy_price * 100)) * 100
-                if buy_size == 0:
-                    continue
-                buy_cost = buy_price * buy_size
-                buy_commission = buy_cost * self.buy_comm_rate
-                self.cash -= buy_cost + buy_commission
-                hold_record[code] = [buy_price, buy_size, buy_commission]
-                self._record_trade(date, code, "buy", buy_price, buy_size, buy_commission, None)
-                N -= 1
-                part_cash = self.cash / N if N != 0 else self.cash
-        # 更新持仓快照
-        self.current_hold = hold_record
+            if np.isnan(buy_price):
+                continue
+            buy_size = int((part_cash * 0.98) / (buy_price * 100)) * 100
+            if buy_size == 0:
+                continue
+            buy_value = buy_price * buy_size
+            buy_commission = buy_value * self.buy_comm_rate
+            total_cost = buy_value + buy_commission
+            if total_cost > self.cash:  # 资金不够跳过
+                continue
+            self.cash -= total_cost
+            self.current_hold[code] = [buy_price, buy_size, buy_commission]
+            self._record_trade(date, code, "buy", buy_price, buy_size, buy_commission, None)
 
     def run(self) -> Tuple[pd.DataFrame, pd.DataFrame]:
         """运行回测"""
+        self._prepare_matrices()
         value_list = []
-        if self.dates is None:
-            raise ValueError("日期列表为None")
+        target_codes = []
         for di, date in enumerate(self.dates):
-            if (di % self.frequency) == 0:  # 每隔20天调仓
-                self._rebalance(date, di)
+            if (di % self.frequency) == 0:  # 每隔self.frequency天调仓
+                self._rebalance(date, di, target_codes)
+                scored = score_stock_rank(self.date_groups[date], self.params)
+                target_codes = list(scored["code"].to_numpy()[-self.stock_num :])
+                if di == len(self.dates) - 1:
+                    print(date, scored[["code", "score"]].to_numpy()[-self.stock_num :])
             value_list.append(self._calc_daily_value(di))
-        # 最后一天记录
         if self.record_trades:
-            last_date = self.dates[-1]
+            last_date = self.dates[-1]  # 最后一天记录
             for code, (buy_price, size, buy_commission) in self.current_hold.items():
                 close_price = self.close_pivot_fill[-1, self.code_index[code]]
                 sell_value = close_price * size
                 pnl = sell_value - buy_price * size - buy_commission
                 self._record_trade(last_date, code, "final_hold", close_price, size, 0, pnl)
-        # 生成净值序列与交易记录
-        return pd.DataFrame({"strategy_value": value_list}, index=self.dates) / self.init_cash, pd.DataFrame(self.trades)
+        return pd.DataFrame(value_list, columns=["hold_value", "strategy_value"], index=self.dates) / self.init_cash, pd.DataFrame(self.trades)
 
 
 # ========== 主程序 ==========
 if __name__ == "__main__":
-
-    from strategy_evaluation import format_metrics_as_string
-    from strategy_report import plot_performance, generate_html_report, get_his_list
+    from strategy_report import plot_performance, generate_html_report, get_his_list, metrics_as_string
     from strategy_metrics import (
         calculate_performance_metrics,
         calculate_performance_metrics_pyc,
@@ -254,14 +266,17 @@ if __name__ == "__main__":
         calculate_performance_metrics_multi,
     )
 
-    start_date = "2021-01-01"
-    end_date = "2025-07-25"
+    start_date = "2015-01-01"
+    end_date = "2025-08-25"
     initial_cash = 1000000
-
+    buy_comm = 0.0003
+    sell_comm = 0.0008
+    freq = 20  # 6,8,12 1倍 9 1.1 倍
+    params = {"stock_num": 20}
+    print(f"买入手续费率{buy_comm},卖出手续费率{sell_comm},调仓频率{freq},持仓股票数量{params['stock_num']}")
     t0 = time.time()
     cerebro = Engine()
-    cerebro.add_cash_comm(cash=initial_cash, buy_comm=0.0003, sell_comm=0.0008)
-    params = {"mv_period": 32}
+    cerebro.add_cash_comm(cash=initial_cash, buy_comm=buy_comm, sell_comm=sell_comm, freq=freq)
     cerebro.add_dbpath_period(db_path=str(stocks_database_path), start_date=start_date, end_date=end_date, params=params)
     t1 = time.time()
     print(f"数据加载预处理完成,用时{t1-t0:.2f}s")
@@ -290,25 +305,27 @@ if __name__ == "__main__":
     # plt.tight_layout()
     # plt.show()
     dates = value_df.index.to_numpy()
+    hold_values = value_df["hold_value"].to_numpy()
     strategy_values = value_df["strategy_value"].to_numpy()
     bench_values = value_df["hs300"].to_numpy()
     pnls = trade_df["pnl"].to_numpy()
+    buy_values = trade_df.loc[trade_df["action"] == "buy", "price"] * trade_df["size"]
+    print(buy_values.sum() / initial_cash)
     # 拓展功能
-    strategy_name = f"多因子"
-    results_dict = calculate_performance_metrics_multi(dates, strategy_values, bench_values, pnls, initial_cash, strategy_name)
-    results_str = format_metrics_as_string(results_dict)
+    strategy_name = f"多因子策略"
+    results_dict = calculate_performance_metrics_multi(dates, hold_values, strategy_values, bench_values, pnls, initial_cash, strategy_name)
+    results_str = metrics_as_string(results_dict)
     t3 = time.time()
     print(f"计算性能指标,性能字典转字符串用时: {(t3-t2):.5f}s")
-    print(f"回测总用时: {(t3-t1):.5f}s")
-    print(trade_df)
-    print(value_df, r)
+    print(f"回测总用时: {(t3-t0):.5f}s")
+    # print(trade_df)
+    # print(value_df, r)
     print(results_str)
     is_csv = True
     is_html = True
     is_draw = True
     path_list = []
     # print(big_df)
-    from strategy_report import plot_performance, generate_html_report, get_his_list
 
     if is_csv:
         csv_path = Path(__file__).parent / f"{strategy_name}.csv"
@@ -320,17 +337,13 @@ if __name__ == "__main__":
         html_path = Path(__file__).parent / f"{strategy_name}.html"
         generate_html_report(his_series, html_path, strategy_name, results_dict)
         path_list.append(html_path)
+    t4 = time.time()
+    print(f"生成html,csv用时: {(t4-t3):.5f}s")
+    print(f"回测总用时: {(t4-t1):.5f}s")
     if is_draw:
         plot_path = Path(__file__).parent / f"{strategy_name}.png"  # png/jpg
         plot_performance(dates, strategy_values, bench_values, plot_path, strategy_name)
         path_list.append(plot_path)
-    t4 = time.time()
-    print(f"生成html,csv用时: {(t4-t3):.5f}s")
-    print(f"回测总用时: {(t4-t1):.5f}s")
-    time.sleep(5)
-    for _ in path_list:
-        if _.exists() and _.is_file():
-            _.unlink()
 
     # ma_list = [5, 10, 20, 30, 50, 60,100,120,200,250]
     # ma_list=[ 25,30,35,40,45,50]

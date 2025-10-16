@@ -99,9 +99,9 @@ class Cerebro:
                 pnl = (close_last - self.buy_price_recent) * self.hold_position - self.buy_price_recent * self.hold_position * self.buy_comm_rate
                 action = "final_hold"
                 self._record_daily_list(date, action, close_price, comm, pnl)
-            total_value = self.cash + self.hold_position * float(str(close_price))
-            self.values.append([date, total_value])
+            hold_value = self.hold_position * float(str(close_price))
+            self.values.append([date, hold_value, hold_value + self.cash])
         trades_df = pd.DataFrame(self.trades)
         trades_df["date"] = pd.to_datetime(trades_df["date"])
-        values_df = pd.DataFrame(self.values, columns=["date", "strategy_value"]).set_index("date") / self.init_cash
+        values_df = pd.DataFrame(self.values, columns=["date", "hold_value", "strategy_value"]).set_index("date") / self.init_cash
         return values_df, trades_df
