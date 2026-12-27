@@ -7,6 +7,10 @@ import shutil
 import time
 from tqdm import tqdm
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 
 def single_stock(target_stock_code):
     # print(f"--- 开始为股票 {target_stock_code} 执行数据同步 ---")
@@ -84,10 +88,10 @@ def single_stock(target_stock_code):
 
 if __name__ == "__main__":
     # --- 1. 配置参数 ---
-    DATA_ROOT = "<data_root>/stock_data_parquet/"
-    TEMP_UPDATE_ROOT = "<data_root>/temp_sync_stock_update/"
-    path_stock_list_df = "<data_root>/stock_list_df.csv"
-    PATH_LOG = "<data_root>/stock_parquet_gain/已下载股票日志.txt"
+    DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
+    TEMP_UPDATE_ROOT = str(_DATA_ROOT / "temp_sync_stock_update") + "/"
+    path_stock_list_df = str(_DATA_ROOT / "stock_list_df.csv")
+    PATH_LOG = str(_DATA_ROOT / "stock_parquet_gain" / "已下载股票日志.txt")
     MAX_RETRIES = 3
     # with open(PATH_LOG,'w',encoding='utf-8') as f:
     #     f.write('')
@@ -112,7 +116,7 @@ if __name__ == "__main__":
             f.close()
 # import pandas as pd
 # # --- 配置 ---
-# DATA_ROOT = '<data_root>/stock_data_parquet/'
+# DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
 # target_code = '601898' # 你刚刚同步的股票代码
 # # --- 读取数据 ---
 # print(f"正在读取股票 {target_code} 的全部历史数据...")

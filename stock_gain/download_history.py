@@ -9,11 +9,15 @@ from tqdm import tqdm
 import numpy as np
 import pyarrow.dataset as ds
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # 配置
-path_stock = "<data_root>/stock_chose/stockpool2.csv"
-temp1_root = "<data_root>/temp1_root/"
-temp2_root = "<data_root>/temp2_root/"
-data_root = "<data_root>/stock_data_parquet/"
+path_stock = str(_DATA_ROOT / "stock_chose" / "stockpool2.csv")
+temp1_root = str(_DATA_ROOT / "temp1_root") + "/"
+temp2_root = str(_DATA_ROOT / "temp2_root") + "/"
+data_root = str(_DATA_ROOT / "stock_data_parquet") + "/"
 part_size = 30  # 每个分块的大小
 # 初始化
 time_init = time.time()

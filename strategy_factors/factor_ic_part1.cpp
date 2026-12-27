@@ -9,7 +9,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/numpy.h>
 #include <pybind11/stl.h>
-// gcc -I"<python_root>/AppData/Local/Programs/Python/Python39/Lib/site-packages/pybind11/include" -fdiagnostics-color=always -g factor_ic_part1.cpp -o factor_ic_part1.exe
+// 编译示例：g++ -O3 -g $(python -m pybind11 --includes) factor_ic_part1.cpp -o factor_ic_part1.exe
 namespace py = pybind11;
 using namespace std;
 

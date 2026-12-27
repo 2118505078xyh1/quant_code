@@ -2,6 +2,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import zscore
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 
 def calculate_boll_down(df, window=20):
     """
@@ -34,11 +38,11 @@ def calculate_boll_down(df, window=20):
     return f"{s:.6f}"
 
 
-path0 = f"<data_root>/etf/510050上证50.csv"
-path1 = f"<data_root>/etf/510300沪深300.csv"
-path2 = f"<data_root>/etf/510500中证500.csv"
-path3 = f"<data_root>/etf/512100中证1000.csv"
-path4 = f"<data_root>/etf/563300中证2000.csv"
+path0 = str(_DATA_ROOT / "etf" / "510050上证50.csv")
+path1 = str(_DATA_ROOT / "etf" / "510300沪深300.csv")
+path2 = str(_DATA_ROOT / "etf" / "510500中证500.csv")
+path3 = str(_DATA_ROOT / "etf" / "512100中证1000.csv")
+path4 = str(_DATA_ROOT / "etf" / "563300中证2000.csv")
 df0 = pd.read_csv(path0).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
 df1 = pd.read_csv(path1).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
 df2 = pd.read_csv(path2).iloc[-420:].rename(columns={"开盘": "open", "收盘": "close"})
@@ -50,8 +54,8 @@ t2 = calculate_boll_down(df2)
 t3 = calculate_boll_down(df3)
 t4 = calculate_boll_down(df4)
 print(t0, t1, t2, t3, t4)
-path_stockpool2 = f"<data_root>/stock_chose/stockpool2.csv"
-data_root = "<data_root>/stock_data_parquet/"
+path_stockpool2 = str(_DATA_ROOT / "stock_chose" / "stockpool2.csv")
+data_root = str(_DATA_ROOT / "stock_data_parquet") + "/"
 df_stockpool2 = pd.read_csv(path_stockpool2, dtype=str)["code"].to_list()
 df_stockpool2 = ["002017", "601991"]
 t_list = []

@@ -1,9 +1,13 @@
 import duckdb
 import pandas as pd
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # 建议用 .duckdb 文件，方便持久化
-database_path = "<data_root>/quant_data.duckdb"
-con = duckdb.connect(f"quant_data.duckdb")
+database_path = str(_DATA_ROOT / "quant_data.duckdb")
+con = duckdb.connect(database_path)
 
 # 创建表（如果不存在）
 table_name = "test_table"
@@ -44,7 +48,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name1} (
 )
 import pyarrow.dataset as ds
 
-data_path1 = "<data_root>/stock_data_parquet"
+data_path1 = str(_DATA_ROOT / "stock_data_parquet")
 dataset = ds.dataset(data_path1, format="parquet", partitioning="hive")
 # 加载为 pandas DataFrame
 df = dataset.to_table().to_pandas()
@@ -86,7 +90,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name2} (
 )
 import pyarrow.dataset as ds
 
-data_path2 = "<data_root>/stock_data_finance"
+data_path2 = str(_DATA_ROOT / "stock_data_finance")
 dataset = ds.dataset(data_path2, format="parquet", partitioning="hive")
 # 加载为 pandas DataFrame
 df = dataset.to_table().to_pandas()

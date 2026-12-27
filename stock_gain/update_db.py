@@ -3,7 +3,11 @@ import shutil
 import os
 import pyarrow.dataset as ds
 
-database_path = "<data_root>/quant_data.duckdb"
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
+database_path = str(_DATA_ROOT / "quant_data.duckdb")
 con = duckdb.connect(f"{database_path}")
 stocks_name1 = "stocks_data"
 con.execute(
@@ -19,7 +23,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name1} (
     amount FLOAT,);
 """
 )
-data_path1 = "<code_root>/stock_data"
+data_path1 = str(_DATA_ROOT / "stock_data")
 if os.path.exists(data_path1):
     dataset = ds.dataset(data_path1, format="parquet", partitioning="hive")
     # 加载为 pandas DataFrame
@@ -70,7 +74,7 @@ CREATE TABLE IF NOT EXISTS {stocks_name2} (
     资产负债率 FLOAT,);
 """
 )
-data_path2 = "<code_root>/stock_data_finance"
+data_path2 = str(_DATA_ROOT / "stock_data_finance")
 if os.path.exists(data_path2):
     dataset = ds.dataset(data_path2, format="parquet", partitioning="hive")
     # 加载为 pandas DataFrame

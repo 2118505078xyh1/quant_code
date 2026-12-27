@@ -10,11 +10,15 @@ from datetime import datetime, timedelta
 import random
 import numpy as np
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # --- 配置参数 ---
-DATA_ROOT = "<data_root>/stock_data_parquet/"
-TEMP_UPDATE_ROOT = "<data_root>/temp_update_parquet/"
-TEMP_DOWNLOAD_PARTS_DIR = "<data_root>/temp_download_parts/"
-path_stock_list_df = "<data_root>/stock_list_df.csv"
+DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
+TEMP_UPDATE_ROOT = str(_DATA_ROOT / "temp_update_parquet") + "/"
+TEMP_DOWNLOAD_PARTS_DIR = str(_DATA_ROOT / "temp_download_parts") + "/"
+path_stock_list_df = str(_DATA_ROOT / "stock_list_df.csv")
 DAYS_TO_UPDATE = 10
 MAX_RETRIES = 3
 PART_SIZE = 300

@@ -4,6 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import time
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[1] / "data"
+
 
 class Cerebro:
     def __init__(self, df, start_date, end_date, logtxt_path, html_path, time_init, strategy_params={}, isdraw=True, cash=1000000, commission=0.0002):
@@ -254,7 +258,7 @@ if __name__ == "__main__":
     csv_path = "./股指/纳斯达克-19910812-20250606.csv"
     csv_path = "./stock/601898.csv"
     df = pd.read_csv(csv_path, parse_dates=["date"], index_col="date")
-    DATA_ROOT = "<data_root>/stock_data_parquet/"
+    DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
     df = pd.read_parquet(DATA_ROOT, engine="pyarrow", filters=[("code", "==", "601898")])
     df.set_index("date", inplace=True)
     df.sort_index(inplace=True)

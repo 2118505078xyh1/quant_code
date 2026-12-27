@@ -5,10 +5,14 @@ import os
 import shutil
 from tqdm import tqdm
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # --- 配置参数 ---
-DATA_ROOT = "<data_root>/stock_data_parquet/"
+DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
 # 创建一个临时目录用于安全的写回操作，防止中途失败破坏数据
-TEMP_FIX_DIR = "<data_root>/temp_fix_code/"
+TEMP_FIX_DIR = str(_DATA_ROOT / "temp_fix_code") + "/"
 
 
 def fix_code_format_in_partitions():

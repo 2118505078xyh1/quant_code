@@ -4,13 +4,17 @@ import time
 import numpy as np
 import duckdb
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 
 def stock_add(df_init):
     df_init["code"] = df_init["code"].astype(str).str.zfill(6)
     list_code = df_init["code"].values.tolist()
     # print(f"--- 开始获取 {len(list_code)} 只股票的最新财务数据 ---")
     load_columns = ["code", "date", "净利润", "销售毛利率", "roe"]
-    database_path = "<data_root>/quant_data.duckdb"
+    database_path = str(_DATA_ROOT / "quant_data.duckdb")
     con = duckdb.connect(f"{database_path}")
     table_name1 = "stocks_data_finance"
     df = con.execute(f"SELECT * FROM {table_name1} where code in {list_code} ;").fetchdf()
@@ -52,11 +56,11 @@ def stock_add(df_init):
 
 
 if __name__ == "__main__":
-    database_path = "<data_root>/quant_data.duckdb"
+    database_path = str(_DATA_ROOT / "quant_data.duckdb")
     table_name1 = "stocks_data_finance"
     dirname1 = os.path.dirname(__file__)
-    csv_path = os.path.join(dirname1, "stockpool1.csv")  #'<data_root>/stock_chose/stockpool1.csv'
-    save_path = os.path.join(dirname1, "stockpool1add.csv")  #'<data_root>/stock_chose/stockpool1add.csv'
+    csv_path = os.path.join(dirname1, "stockpool1.csv")
+    save_path = os.path.join(dirname1, "stockpool1add.csv")
     # --- 在这里定义你想要查询的股票列表 ---
     time_init = time.time()
     df_init = pd.read_csv(csv_path)

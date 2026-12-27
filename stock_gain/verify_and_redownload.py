@@ -9,12 +9,16 @@ from tqdm import tqdm
 import numpy as np  # 用于分割列表
 import random
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # --- 配置参数 ---
-path_stock_list_df = "<data_root>/stock_list_df.csv"
+path_stock_list_df = str(_DATA_ROOT / "stock_list_df.csv")
 MAX_RETRIES = 3
 PART_SIZE = 200  # 每个分块的大小
-DATA_ROOT_PATH = "<data_root>/stock_data_parquet/"
-TEMP_VERIFY_ROOT = "<data_root>/stock_data_parquet_temp_verify/"  # 用于校验的临时目录
+DATA_ROOT_PATH = str(_DATA_ROOT / "stock_data_parquet") + "/"
+TEMP_VERIFY_ROOT = str(_DATA_ROOT / "stock_data_parquet_temp_verify") + "/"  # 用于校验的临时目录
 
 
 class DataVerifier:

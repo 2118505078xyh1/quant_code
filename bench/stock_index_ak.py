@@ -6,7 +6,7 @@ dir = Path(__file__).parent
 # zhongzheng500 = ak.index_zh_a_hist(symbol="510500", period="daily", start_date="19900101", end_date="20300101",)
 
 # shangzheng50 = ak.fund_etf_hist_em(symbol="510050", period="daily", start_date="19900101", end_date="20300101", adjust="qfq")
-# shangzheng50.to_csv(f"<data_root>/etf/510050上证50.csv", index=False)
+# shangzheng50.to_csv("etf/510050上证50.csv", index=False)
 # hushen300 = ak.fund_etf_hist_em(symbol="510300", period="daily", start_date="19900101", end_date="20300101", adjust="hfq")  # 1-300
 # path = dir / "hs300.csv" # 61万亿
 # hushen300.to_csv(str(path), index=False)

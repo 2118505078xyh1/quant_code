@@ -10,6 +10,10 @@ import random
 import pyarrow.dataset as ds
 import duckdb
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 
 def to_float(required_convert_cols, part_df):
     for col in required_convert_cols:  # 先统一转成字符串，再进行替换，最后转为数字
@@ -63,15 +67,13 @@ def to_float(required_convert_cols, part_df):
 if __name__ == "__main__":
     time_init = time.time()
     # --- 配置 ---
-    dirname1 = os.path.dirname(__file__)
-    dirname2 = os.path.dirname(dirname1)
-    path_stock_list = os.path.join(dirname2, "stock_chose/stockpool1.csv")
-    # path_stock_list = '<data_root>/stock_chose/stock_hs300.csv'
-    data_root = os.path.join(dirname2, "stock_data_finance/")
-    temp1_root = os.path.join(dirname2, "temp_finance_parts1/")
-    temp2_root = os.path.join(dirname2, "temp_finance_parts2/")
+    path_stock_list = str(_DATA_ROOT / "stock_chose" / "stockpool1.csv")
+    # path_stock_list = str(_DATA_ROOT / "stock_chose" / "stock_hs300.csv")
+    data_root = str(_DATA_ROOT / "stock_data_finance") + "/"
+    temp1_root = str(_DATA_ROOT / "temp_finance_parts1") + "/"
+    temp2_root = str(_DATA_ROOT / "temp_finance_parts2") + "/"
     part_size = 30  # 每个分块的理想大小
-    database_path = "<data_root>/quant_data.duckdb"
+    database_path = str(_DATA_ROOT / "quant_data.duckdb")
     table_name1 = "stocks_data_finance"
     # 1. 获取本地和市场代码列表
     con = duckdb.connect(f"{database_path}")

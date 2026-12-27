@@ -1,11 +1,15 @@
 import pandas as pd
 
+from pathlib import Path
 
-path0 = f"<data_root>/etf/510050上证50.csv"
-path1 = f"<data_root>/etf/510300沪深300.csv"
-path2 = f"<data_root>/etf/510500中证500.csv"
-path3 = f"<data_root>/etf/512100中证1000.csv"
-path4 = f"<data_root>/etf/563300中证2000.csv"
+_DATA_ROOT = Path(__file__).resolve().parents[1] / "data"
+
+
+path0 = str(_DATA_ROOT / "etf" / "510050上证50.csv")
+path1 = str(_DATA_ROOT / "etf" / "510300沪深300.csv")
+path2 = str(_DATA_ROOT / "etf" / "510500中证500.csv")
+path3 = str(_DATA_ROOT / "etf" / "512100中证1000.csv")
+path4 = str(_DATA_ROOT / "etf" / "563300中证2000.csv")
 pd0 = pd.read_csv(path0)
 pd1 = pd.read_csv(path1)
 pd2 = pd.read_csv(path2)

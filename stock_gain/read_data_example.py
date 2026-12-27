@@ -3,9 +3,13 @@
 import pandas as pd
 import os
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # --- 配置参数 ---
 # Parquet数据存储的根目录，现在是按年/月分区的
-DATA_ROOT = "<data_root>/stock_data_parquet/"
+DATA_ROOT = str(_DATA_ROOT / "stock_data_parquet") + "/"
 
 
 def read_examples():

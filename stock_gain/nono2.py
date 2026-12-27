@@ -4,10 +4,14 @@ import shutil
 from tqdm import tqdm
 import os
 
-data_path = "<data_root>/data/stock_financial"
-temp_path = "<data_root>/temp"
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
+data_path = str(_DATA_ROOT / "data" / "stock_financial")
+temp_path = str(_DATA_ROOT / "temp")
 overwrite = True
-data_path1 = "<data_root>/stock_data_parquet"
+data_path1 = str(_DATA_ROOT / "stock_data_parquet")
 # shutil.rmtree(data_path)
 os.makedirs(data_path, exist_ok=True)
 os.makedirs(temp_path, exist_ok=True)

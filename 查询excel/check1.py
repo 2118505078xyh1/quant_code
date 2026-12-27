@@ -88,7 +88,7 @@ def save_excel_auto_width(file_name):
 
 # 示例调用
 
-root = "D:\\Downloads\\"
+root = "./"
 # file_name1 =  "附件2市（州）选调职位表.xlsx"
 # filter_excel(input_file=root+file_name1, output_file=root + "筛选结果"+file_name1, target_list=["交通运输"], sheet_name=0)
 

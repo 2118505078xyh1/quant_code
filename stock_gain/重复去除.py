@@ -3,6 +3,10 @@ import pyarrow.dataset as ds
 import shutil
 from tqdm import tqdm
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 
 def deduplicate_parquet_folder(folder_path, subset=None, temp_path=None, overwrite=True):
     """
@@ -52,5 +56,5 @@ def deduplicate_parquet_folder(folder_path, subset=None, temp_path=None, overwri
         print(f"✅ 新数据已保存至：{temp_path}（原数据未改动）")
 
 
-folder = "<data_root>/stock_data_parquet"
+folder = str(_DATA_ROOT / "stock_data_parquet")
 deduplicate_parquet_folder(folder_path=folder, subset=["code", "date"], overwrite=True)

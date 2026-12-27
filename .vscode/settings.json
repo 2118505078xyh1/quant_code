@@ -3,7 +3,7 @@
         "editor.defaultFormatter": "ms-python.black-formatter",
         "editor.formatOnSave": true
     },
-    "python.defaultInterpreterPath": "D:\\miniconda3\\envs\\quant\\python.exe",
+    "python.defaultInterpreterPath": "python",
     "python.languageServer": "Pylance",
     "python.analysis.autoImportCompletions": true,
     "python.analysis.typeCheckingMode": "standard",

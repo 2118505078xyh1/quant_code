@@ -1,11 +1,15 @@
 import akshare as ak
 import pandas as pd
 
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
 # 概念板块
 # stock_board_concept_name_em_df = ak.stock_board_concept_name_em()
 # print(stock_board_concept_name_em_df)
 # 行业板块
-# path_1 = '<data_root>/stock_chose/stock_board_industry.csv'
+# path_1 = str(_DATA_ROOT / "stock_chose" / "stock_board_industry.csv")
 # stock_board_industry_name_em_df = ak.stock_board_industry_name_em()
 # print(stock_board_industry_name_em_df)
 # stock_board_industry_name_em_df.to_csv(path_1, index=False)
@@ -15,7 +19,7 @@ import pandas as pd
 # stock_list_df.to_csv(path_1, index=False)
 import akshare as ak
 
-path_2 = "<data_root>/stock_chose/stock_board_industry2.csv"
+path_2 = str(_DATA_ROOT / "stock_chose" / "stock_board_industry2.csv")
 industry_df = ak.stock_board_industry_summary_ths()
 industry_df = industry_df.sort_values(by="总成交额", ascending=False).reset_index(drop=True)
 industry_df.to_csv(path_2, index=False)
@@ -37,9 +41,9 @@ print(industry_df)
 
 
 # 财报摘要
-# path_2=f'<data_root>/stock_chose/stock_financial_abstract_quarter.csv'
+# path_2 = str(_DATA_ROOT / "stock_chose" / "stock_financial_abstract_quarter.csv")
 # stock_financial_abstract_ths_df = ak.stock_financial_abstract_ths(symbol="001231", indicator="按单季度") # "按单季度"
 # stock_financial_abstract_ths_df.to_csv(path_2, index=False)
-# stock_financial_abstract_ths_df=pd.read_csv('<data_root>/stock_gain/stock_financial_abstract_ths_df2.csv')
+# stock_financial_abstract_ths_df=pd.read_csv(str(_DATA_ROOT / "stock_gain" / "stock_financial_abstract_ths_df2.csv"))
 # print(stock_financial_abstract_ths_df['净资产收益率'],stock_financial_abstract_ths_df['净资产收益率'][0],stock_financial_abstract_ths_df['净资产收益率'][0]=='False',
 #       type(stock_financial_abstract_ths_df['净资产收益率'][4]))

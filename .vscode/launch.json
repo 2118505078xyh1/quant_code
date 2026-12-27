@@ -11,12 +11,12 @@
             "environment": [
                 {
                     "name": "PATH",
-                    "value": "<conda_prefix>/Library/bin;${env:PATH}"
+                    "value": "${env:CONDA_PREFIX}/Library/bin;${env:PATH}"
                 }
             ],
             "externalConsole": false,
             "MIMode": "gdb",
-            "miDebuggerPath": "D:\\msys64\\ucrt64\\bin\\gdb.exe",
+            "miDebuggerPath": "gdb",
             "setupCommands": [
                 {
                     "description": "为 gdb 启用整齐打印",

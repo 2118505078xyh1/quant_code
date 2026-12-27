@@ -5,7 +5,11 @@ import time
 import akshare as ak
 import random
 
-path_csv = "<data_root>/stock_chose/stockpool2.csv"
+from pathlib import Path
+
+_DATA_ROOT = Path(__file__).resolve().parents[2] / "data"
+
+path_csv = str(_DATA_ROOT / "stock_chose" / "stockpool2.csv")
 df = pd.read_csv(path_csv, dtype={"code": str})
 indexs = df.index
 columns = df.columns
