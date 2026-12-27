@@ -1,5 +1,8 @@
 # quant_code — A 股量化研究工具（早期自用版）
 
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
 一个面向 **A 股** 的个人量化研究代码库，覆盖从数据抓取到策略评估的完整研究流程：
 **行情 / 财务数据抓取 → DuckDB 存储 → 因子计算与 IC / IR 评价 → 策略回测 → 绩效归因 → 报告与可视化 → 桌面看盘界面**。
 
@@ -156,8 +159,9 @@ python setup.py build_ext --inplace
 
 - 统一数据更新与回测入口，补齐自动化测试
 - 完善因子看板与实盘 / 模拟交易接口
-- 清理本机路径与历史构建产物，整理为可维护的研究框架
+- 完善文档与使用示例，方便按需复用各模块
 
 ## 许可证
 
-本仓库暂未附许可证文件，默认保留所有权利；如需引用或复用代码，请先联系作者。
+本项目以 **GNU General Public License v3.0（GPL-3.0）** 发布，详见 [`LICENSE`](LICENSE)。
+你可以自由使用、修改、分发，但衍生作品必须以相同许可证开源。
